@@ -4,17 +4,18 @@
 (function () {
   var MW = window.MW, A = window.MWA, G = MW.G;
   var R = MW.R = { cv: null, cx: null, scale: 1, vw: 800, vh: 480 };
-  var TS = 3, T = 16 * TS;   // Sunny Land 16 像素圖塊放大 3 倍
+  var TS = 3, T = 16 * TS, CS = 0.44;   // CS：NPC 顯示比例
+  MW.BODY_S = 0.37; MW.BODY_W = 1.3;   // 紙娃娃身體比例（加上 2D 大頭，全身約 70 世界像素、2.5 頭身，接近原著）   // Sunny Land 16 像素圖塊放大 3 倍
   R.init = function (cv) { R.cv = cv; R.cx = cv.getContext('2d'); R.resize(); window.addEventListener('resize', R.resize); };
   R.resize = function () {
     var dpr = Math.min(2, window.devicePixelRatio || 1), w = window.innerWidth, h = window.innerHeight;
     R.cv.width = Math.round(w * dpr); R.cv.height = Math.round(h * dpr); R.cv.style.width = w + 'px'; R.cv.style.height = h + 'px';
-    R.scale = h > w ? R.cv.width / 520 : R.cv.height / 480; R.vh = R.cv.height / R.scale; R.vw = R.cv.width / R.scale; R.dpr = dpr;
+    R.scale = h > w ? R.cv.width / 600 : R.cv.height / 600;   // 原著 800×600：橫向時畫面高固定 600 世界像素 R.vh = R.cv.height / R.scale; R.vw = R.cv.width / R.scale; R.dpr = dpr;
   };
   function tile(c, tx, ty, x, y, w, h) { var I = G.img.set; if (!I) return; c.drawImage(I, tx * 16, ty * 16, 16, 16, x, y, w || T, h || T); }
   // ---------- 鏡頭 ----------
   function camera(dt) {
-    var P = G.pl, M = G.map, tx = P.x, ty = P.y - 100;
+    var P = G.pl, M = G.map, tx = P.x, ty = P.y - 60;
     G.cam.x += (tx - G.cam.x) * Math.min(1, dt * 6); G.cam.y += (ty - G.cam.y) * Math.min(1, dt * 5);
     var hw = R.vw / 2, hh = R.vh / 2;
     G.cam.x = M.w < R.vw ? M.w / 2 : Math.max(hw, Math.min(M.w - hw, G.cam.x)); G.cam.y = Math.max(hh - 200, Math.min(M.h - hh, G.cam.y));
@@ -56,7 +57,7 @@
   // ---------- NPC ----------
   function drawNpcs(c) {
     (G.map.npcs || []).forEach(function (n) { var D = MW.NPCS[n[0]], art = A.npcs[D.art], I = G.img.npc && G.img.npc[D.art]; if (!I) return;
-      var f = Math.floor(G.t * art.fps) % art.n, s = 0.5; c.drawImage(I, f * art.w, 0, art.w, art.h, n[1] - art.foot[0] * s, n[2] - art.foot[1] * s, art.w * s, art.h * s);
+      var f = Math.floor(G.t * art.fps) % art.n, s = CS; c.drawImage(I, f * art.w, 0, art.w, art.h, n[1] - art.foot[0] * s, n[2] - art.foot[1] * s, art.w * s, art.h * s);
       nameTag(c, D.n, n[1], n[2] + 6, '#ffe27a'); });
   }
   function nameTag(c, t, x, y, col) { c.font = 'bold 12px "Noto Sans TC",sans-serif'; c.textAlign = 'center'; var w = c.measureText(t).width + 10; c.fillStyle = 'rgba(0,0,0,.62)'; c.fillRect(x - w / 2, y, w, 16); c.fillStyle = col || '#fff'; c.fillText(t, x, y + 12); }
@@ -91,23 +92,27 @@
   }
   function drawChar(c, o) {   // o: x,y,face,g,anim,t,name,weapon,alpha,climbMove
     if (o.anim === 'dead') { drawTomb(c, o.x, o.y); nameTag(c, o.name, o.x, o.y + 6); return; }
-    var F = charFrame(o.g, o.anim, o.t, o.climbMove), C = F.C, s = 0.5, x = o.x, y = o.y + 2;
+    var F = charFrame(o.g, o.anim, o.t, o.climbMove), C = F.C, L = o.look, s = MW.BODY_S, sx = s * MW.BODY_W * (L ? L.w : 1), sy = s * (L ? L.h : 1), x = o.x, y = o.y + 2;
     c.save(); c.globalAlpha = o.alpha == null ? 1 : o.alpha; c.translate(x, y);
     var face = o.anim === 'climb' ? 1 : o.face; if (o.anim === 'climb' && o.climbMove && Math.floor(o.t * 6) % 2) face = -1;
     c.scale(face, 1);
     var meta = F.a.meta && F.a.meta[F.f];
-    if (o.weapon && meta && o.anim !== 'climb') drawWeapon(c, o.weapon, meta, C, s, true);
-    c.drawImage(F.I, F.f * C.w, 0, C.w, C.h, -C.foot[0] * s, -C.foot[1] * s, C.w * s, C.h * s);
-    if (o.weapon && meta && o.anim !== 'climb') drawWeapon(c, o.weapon, meta, C, s, false);
+    // 紙娃娃：後髮 → 武器（弓）→ 身體 → 武器 → 頭（臉、表情、前髮）
+    var hx = meta ? (meta.hd[0] - C.foot[0]) * sx : 0, hy = meta ? (meta.hd[1] - C.foot[1]) * sy : -40, climb = o.anim === 'climb';
+    if (L && !climb) MW.AV.draw(c, L, '', 'back', hx, hy);
+    if (o.weapon && meta && !climb) drawWeapon(c, o.weapon, meta, C, sx, sy, true);
+    c.drawImage(F.I, F.f * C.w, 0, C.w, C.h, -C.foot[0] * sx, -C.foot[1] * sy, C.w * sx, C.h * sy);
+    if (o.weapon && meta && !climb) drawWeapon(c, o.weapon, meta, C, sx, sy, false);
+    if (L) MW.AV.draw(c, L, climb ? '' : o.ex, climb ? 'rear' : 'front', hx, hy);
     c.restore();
     nameTag(c, o.name, o.x, o.y + 6, o.me ? '#fff' : '#bde3ff');
-    if (o.say && G.t - o.sayT < 5) { c.font = '12px "Noto Sans TC",sans-serif'; var w = Math.min(180, c.measureText(o.say).width + 14); c.fillStyle = 'rgba(255,255,255,.95)'; c.strokeStyle = '#333'; c.lineWidth = 1; c.beginPath(); c.roundRect ? c.roundRect(o.x - w / 2, o.y - 118, w, 22, 6) : c.rect(o.x - w / 2, o.y - 118, w, 22); c.fill(); c.stroke(); c.fillStyle = '#222'; c.textAlign = 'center'; c.fillText(o.say.slice(0, 22), o.x, o.y - 102); }
+    if (o.say && G.t - o.sayT < 5) { c.font = '12px "Noto Sans TC",sans-serif'; var w = Math.min(180, c.measureText(o.say).width + 14); c.fillStyle = 'rgba(255,255,255,.95)'; c.strokeStyle = '#333'; c.lineWidth = 1; c.beginPath(); c.roundRect ? c.roundRect(o.x - w / 2, o.y - 100, w, 22, 6) : c.rect(o.x - w / 2, o.y - 100, w, 22); c.fill(); c.stroke(); c.fillStyle = '#222'; c.textAlign = 'center'; c.fillText(o.say.slice(0, 22), o.x, o.y - 84); }
   }
   // 武器畫在手上（烘焙時記錄了每一格的手與前臂位置）
-  function drawWeapon(c, wid, meta, C, s, behind) {
-    var D = MW.ITEMS[wid]; if (!D) return; var wt = D.wt, hx = (meta.h[0] - C.foot[0]) * s, hy = (meta.h[1] - C.foot[1]) * s, fx = (meta.f[0] - C.foot[0]) * s, fy = (meta.f[1] - C.foot[1]) * s;
+  function drawWeapon(c, wid, meta, C, sx, sy, behind) {
+    var D = MW.ITEMS[wid]; if (!D) return; var wt = D.wt, hx = (meta.h[0] - C.foot[0]) * sx, hy = (meta.h[1] - C.foot[1]) * sy, fx = (meta.f[0] - C.foot[0]) * sx, fy = (meta.f[1] - C.foot[1]) * sy;
     var ang = Math.atan2(hy - fy, hx - fx); if (behind !== (wt === 'bow')) return;
-    c.save(); c.translate(hx, hy); c.rotate(ang);
+    c.save(); c.translate(hx, hy); c.rotate(ang); c.scale(0.82, 0.82);
     if (wt === 'sword' || wt === 'any') { c.rotate(-Math.PI / 2.6); c.fillStyle = '#5a3a1e'; c.fillRect(-2, -3, 10, 6); c.fillStyle = '#c9a64a'; c.fillRect(7, -7, 3, 14); var g = c.createLinearGradient(10, 0, 44, 0); g.addColorStop(0, '#e8eef5'); g.addColorStop(1, '#9fb3c8'); c.fillStyle = g; c.beginPath(); c.moveTo(10, -3); c.lineTo(40, -2); c.lineTo(46, 0); c.lineTo(40, 2); c.lineTo(10, 3); c.fill(); c.strokeStyle = '#333'; c.lineWidth = 0.8; c.stroke(); }
     else if (wt === 'staff') { c.rotate(-Math.PI / 2.2); c.fillStyle = '#7a4a24'; c.fillRect(-14, -2, 50, 4); c.fillStyle = '#7fd4ff'; c.beginPath(); c.arc(38, 0, 5, 0, 7); c.fill(); c.strokeStyle = '#2a5c80'; c.stroke(); }
     else if (wt === 'bow') { c.strokeStyle = '#6b3f1d'; c.lineWidth = 3; c.beginPath(); c.arc(4, 0, 22, -1.2, 1.2); c.stroke(); c.strokeStyle = '#eee'; c.lineWidth = 1; c.beginPath(); c.moveTo(4 + 22 * Math.cos(-1.2), 22 * Math.sin(-1.2)); c.lineTo(4 + 22 * Math.cos(1.2), 22 * Math.sin(1.2)); c.stroke(); }
@@ -146,6 +151,13 @@
       var g = c.createLinearGradient(0, -22, 0, 2); if (d.kind === 'hurt') { g.addColorStop(0, '#f6c6ff'); g.addColorStop(1, '#b24ad6'); } else if (big) { g.addColorStop(0, '#ffe0e0'); g.addColorStop(1, '#ff3a3a'); } else if (d.kind === 'other') { g.addColorStop(0, '#e6f2ff'); g.addColorStop(1, '#7aa8ff'); } else { g.addColorStop(0, '#fff4b0'); g.addColorStop(1, '#ff8a00'); }
       c.fillStyle = g; c.fillText(txt, 0, 0); if (big) { c.fillStyle = '#ffd400'; c.font = '20px sans-serif'; c.fillText('★', -c.measureText(txt).width / 2 - 26, -6); } c.restore(); });
   }
+  // ---------- 寵物 ----------
+  function drawPet(c, type, x, y, face, anim, t, name) {
+    var art = A.pets && A.pets[(MW.PETS[type] || {}).art || type], I = G.img.pet && G.img.pet[(MW.PETS[type] || {}).art || type]; if (!art || !I) return;
+    if (!I[anim]) anim = 'stand'; var fp = (MW.PETS[type] || {}).fps || [6, 12], n = art.anims[anim].n, fi = anim === 'jump' ? (n > 1 ? 1 : 0) : Math.floor(t * (anim === 'move' ? fp[1] : fp[0])) % n, sc = art.scale;
+    c.save(); c.translate(x, y + 1); c.scale(face || 1, 1); c.imageSmoothingEnabled = !!art.smooth; c.drawImage(I[anim], fi * art.w, 0, art.w, art.h, -art.w * sc / 2, -art.h * sc, art.w * sc, art.h * sc); c.restore(); c.imageSmoothingEnabled = true;
+    if (name) { c.font = '11px "Noto Sans TC",sans-serif'; c.textAlign = 'center'; var w = c.measureText(name).width + 8; c.fillStyle = 'rgba(255,255,255,.8)'; c.fillRect(x - w / 2, y + 3, w, 14); c.fillStyle = '#7a3e00'; c.fillText(name, x, y + 14); }
+  }
   // ---------- 一幀 ----------
   R.draw = function (dt) {
     if (!G.map || !R.cx) return; var c = R.cx; camera(dt);
@@ -153,11 +165,12 @@
     c.translate(Math.round(-G.cam.x + R.vw / 2), Math.round(-G.cam.y + R.vh / 2));
     drawTerrain(c); c.imageSmoothingEnabled = true; drawNpcs(c); drawDrops(c); drawMobs(c);
     var me = G.me, P = G.pl, NET = MW.NET;
-    Object.keys(G.others).forEach(function (k) { var o = G.others[k]; if (o.m !== G.mapId) return; o.t = (o.t || 0) + dt;
+    Object.keys(G.others).forEach(function (k) { var o = G.others[k]; if (o.m !== G.mapId) return; o.t = (o.t || 0) + dt; if (o.p && o.px != null) drawPet(c, o.p[0], o.px, o.py, o.p[3], o.p[4], G.t, o.p[5]);
       var anim = o.act && G.t - o.actT < 0.5 ? o.act : (o.a || 'stand'); if (anim !== o.la) { o.t = 0; o.la = anim; }
-      drawChar(c, { x: o.x, y: o.y, face: o.f || 1, g: o.g || 'm', anim: anim, t: o.t, name: (o.n || '玩家') + ' Lv.' + (o.l || 1), weapon: o.w, climbMove: o.c, say: o.say, sayT: o.sayT }); });
+      drawChar(c, { x: o.x, y: o.y, face: o.f || 1, g: o.g || 'm', anim: anim, t: o.t, name: (o.n || '玩家') + ' Lv.' + (o.l || 1), weapon: o.w, climbMove: o.c, say: o.say, sayT: o.sayT, look: o.lk, ex: o.e }); });
+    if (me.pet) drawPet(c, me.pet.type, G.pet.x, G.pet.y, G.pet.face, G.pet.anim, G.pet.t, me.pet.name);
     if (P.anim !== P.la) { P.at = 0; P.la = P.anim; }
-    drawChar(c, { x: P.x, y: P.y, face: P.face, g: me.g, anim: P.anim, t: P.at, name: me.name, weapon: me.eq.weapon ? me.eq.weapon.id : null, alpha: P.inv > 0 ? (Math.floor(G.t * 12) % 2 ? 0.45 : 1) : 1, climbMove: P.climbMove, me: 1, say: G.mySay, sayT: G.mySayT });
+    drawChar(c, { x: P.x, y: P.y, face: P.face, g: me.g, anim: P.anim, t: P.at, name: me.name, weapon: me.eq.weapon ? me.eq.weapon.id : null, alpha: P.inv > 0 ? (Math.floor(G.t * 12) % 2 ? 0.45 : 1) : 1, climbMove: P.climbMove, me: 1, say: G.mySay, sayT: G.mySayT, look: me.look, ex: G.exprNow() });
     drawFx(c); drawDmg(c);
   };
 })();

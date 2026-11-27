@@ -79,8 +79,15 @@
 .chat{position:absolute;left:6px;bottom:44px;width:min(60vw,380px);font-size:12px;pointer-events:none}.chat div{text-shadow:0 0 2px #000,0 0 3px #000;line-height:1.35}.chat .sys{color:#fff3a0}.chat .exp{color:#c5f5a0}.chat .chat{color:#fff;position:static;width:auto}\
 .chatin{position:absolute;left:6px;bottom:44px;display:none;gap:4px;pointer-events:auto;width:min(80vw,420px)}.chatin input{flex:1;padding:6px;border-radius:5px;border:1px solid #8ea4c8;background:#fff;color:#111;font-size:14px}\
 .banner{position:absolute;top:18%;left:50%;transform:translateX(-50%);font-size:18px;font-weight:700;color:#fff6c0;text-shadow:0 0 4px #000,0 0 8px #000;opacity:0;transition:opacity .4s;white-space:nowrap}\
-.pad{position:absolute;left:14px;bottom:62px;width:150px;height:150px;border-radius:50%;background:radial-gradient(#fff2,#fff1);border:2px solid #fff4;pointer-events:auto;touch-action:none}.pad i{position:absolute;width:56px;height:56px;border-radius:50%;background:#fff5;left:47px;top:47px}\
-.btns{position:absolute;right:10px;bottom:58px;width:230px;height:190px;pointer-events:none}.tb{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;border:2px solid #fff6;background:#2b3a5599;color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.1}.tb.on{background:#ffd84a99}\
+.ctl{position:absolute;pointer-events:auto;touch-action:none;transform:translate(-50%,50%)}\
+.dpad{border-radius:50%}.dpad b{position:absolute;width:34%;height:34%;background:#2b3a55cc;border:2px solid #fff8;display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;border-radius:8px}.dpad b.on{background:#ffd84acc;color:#3a2400}.dpad .u{left:33%;top:0}.dpad .d{left:33%;bottom:0}.dpad .l{left:0;top:33%}.dpad .r{right:0;top:33%}.dpad .c{left:33%;top:33%;background:#2b3a5588;border-radius:4px}\
+.tb{border-radius:50%;border:2px solid #fff8;background:#2b3a55cc;color:#fff;font-size:13px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.1;overflow:hidden}.tb.on{background:#ffd84acc;color:#3a2400}.tb img{width:58%}.tb small{font-size:10px;opacity:.8}.tb.empty{border-style:dashed;opacity:.6}\
+.editing .ctl{outline:2px dashed #ffd84a}.editing .ctl.pick{outline:3px solid #ff5050}\
+.editbar{position:absolute;left:50%;top:8px;transform:translateX(-50%);pointer-events:auto;background:#28324aee;border:2px solid #b8c8e6;border-radius:10px;padding:6px 10px;font-size:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:96vw;z-index:5}.editbar input[type=range]{width:90px}\
+.touch .chat{top:calc(66px + env(safe-area-inset-top));bottom:auto!important;width:min(42vw,340px)}.touch .chatin{top:calc(60px + env(safe-area-inset-top));bottom:auto}\
+.saved{position:absolute;top:calc(48px + env(safe-area-inset-top));left:8px;font-size:11px;color:#c5f5a0;text-shadow:0 0 3px #000;opacity:0;transition:opacity .5s}\
+.rotate{position:absolute;inset:0;background:#1c2436f2;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;pointer-events:auto;font-size:18px;z-index:9;text-align:center}\
+.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.slot{background:#1b2338;border:1px solid #56658a;border-radius:6px;padding:4px;text-align:center;min-height:64px;font-size:12px}.slot.hi{outline:2px solid #ffd84a}.slot img{width:30px}.slot u{display:block;text-decoration:none;color:#ffd84a;font-weight:700}\
 .win{position:absolute;left:50%;top:50%;transform:translate(-50%,-52%);width:min(94vw,440px);max-height:min(82vh,560px);display:flex;flex-direction:column;pointer-events:auto;background:linear-gradient(#41527a,#28324a);border:2px solid #b8c8e6;border-radius:10px;box-shadow:0 6px 24px #0009;font-size:13px}\
 .win h3{margin:0;padding:6px 10px;font-size:14px;background:linear-gradient(#6b80aa,#46587e);border-radius:8px 8px 0 0;display:flex;justify-content:space-between;align-items:center}.win h3 button{background:#c33;border:1px solid #fff8;color:#fff;border-radius:4px;width:26px;height:24px}\
 .wb{padding:8px 10px;overflow:auto}.tabs{display:flex;gap:3px;margin-bottom:6px}.tabs button{flex:1;padding:5px 0;border:1px solid #8ea4c8;background:#2b3754;color:#cfdaf0;border-radius:5px 5px 0 0;font-size:12px}.tabs button.on{background:#f0f4ff;color:#223}\
@@ -100,14 +107,15 @@
     R.innerHTML = '<div class="mapinfo" id="mapinfo"></div><div class="netinfo" id="netinfo" style="display:none"></div><div class="menu" id="menu"></div>' +
       '<div class="chat" id="chatlog"></div><div class="chatin" id="chatin"><input id="chatbox" maxlength="70" placeholder="輸入訊息，Enter 送出"><button class="btn" data-a="chatSend">送出</button></div>' +
       '<div class="banner" id="banner"></div><div class="near" id="near"></div>' +
-      '<div id="touch"></div><div id="winhost"></div>' +
+      '<div id="touch"></div><div id="winhost"></div><div class="saved" id="saved">✓ 已自動存檔</div><div class="rotate" id="rotate"><div>⟳<br>請把手機轉成橫向</div><button class="btn" data-a="fs">切換全螢幕橫向</button></div>' +
       '<div class="hud" id="hud"><div class="xp" id="xp"><i></i><span></span></div><div class="lv" id="hlv"></div><div class="nm" id="hnm"></div><div class="bar hp" id="hhp"><i></i><span></span></div><div class="bar mp" id="hmp"><i></i><span></span></div><button class="mb" data-a="chat">聊天</button></div>';
-    var M = [['inv', '背包', 'I'], ['eq', '裝備', 'E'], ['stat', '能力', 'U'], ['skill', '技能', 'K'], ['set', '設定', '']];
+    var M = [['inv', '背包', 'I'], ['eq', '裝備', 'E'], ['stat', '能力', 'U'], ['skill', '技能', 'K'], ['slots', '快捷欄', 'O'], ['pet', '寵物', 'P'], ['emo', '表情', 'F1'], ['set', '設定', '']];
     $('menu').innerHTML = M.map(function (m) { return '<button class="mb" data-a="open" data-w="' + m[0] + '" id="mb_' + m[0] + '">' + m[1] + (m[2] ? '<small style="opacity:.6"> ' + m[2] + '</small>' : '') + '</button>'; }).join('') + (lsGet('mw_gm') === '1' ? '<button class="mb" data-a="open" data-w="gm" style="background:linear-gradient(#a33,#611)">開發者</button>' : '');
     R.addEventListener('click', onClick);
     R.addEventListener('change', onChange);
     touchUI = (window.matchMedia && matchMedia('(pointer:coarse)').matches) || /[?&]touch=1/.test(location.search);
-    if (touchUI) buildTouch();
+    if (touchUI) { R.classList.add('touch'); buildTouch(); }
+    window.addEventListener('resize', function () { UI.checkRotate(); if (touchUI) placeCtl(); }); UI.checkRotate();
     keyboard();
     MW.R.cv.addEventListener('pointerdown', canvasTap);
     $('mapinfo').addEventListener('click', function () { UI.open('who'); });
@@ -115,18 +123,18 @@
   };
   // ---------- 鍵盤 ----------
   function keyboard() {
-    var block = { ArrowLeft: 1, ArrowRight: 1, ArrowUp: 1, ArrowDown: 1, Space: 1, AltLeft: 1, AltRight: 1 };
+    var FK = { F1: 0, F2: 1, F3: 2, F4: 3, F5: 4, F6: 5, F7: 6 };
+    var block = { F1: 1, F2: 1, F3: 1, F4: 1, F5: 1, F6: 1, F7: 1, ArrowLeft: 1, ArrowRight: 1, ArrowUp: 1, ArrowDown: 1, Space: 1, AltLeft: 1, AltRight: 1 };
     window.addEventListener('keydown', function (e) {
       var typing = document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
       if (typing) { if (e.code === 'Enter' && document.activeElement.id === 'chatbox') { sendChat(); } if (e.code === 'Escape') document.activeElement.blur(); return; }
       if (block[e.code]) e.preventDefault();
       if (!e.repeat) {
+        if (FK[e.code] != null) { G.setExpr(MW.AV.EXPR_KEYS[FK[e.code]]); return; }
         if (e.code === 'Enter') { openChat(); e.preventDefault(); return; }
         if (e.code === 'Escape') { UI.close(); return; }
-        var w = { KeyI: 'inv', KeyE: 'eq', KeyU: 'stat', KeyK: 'skill' }[e.code]; if (w) { UI.st.win === w ? UI.close() : UI.open(w); return; }
-        if (e.code === 'KeyQ') quickPot('hp'); if (e.code === 'KeyW') quickPot('mp');
+        var w = { KeyI: 'inv', KeyE: 'eq', KeyU: 'stat', KeyK: 'skill', KeyO: 'slots', KeyP: 'pet' }[e.code]; if (w) { UI.st.win === w ? UI.close() : UI.open(w); return; }
         if (e.code === 'KeyN' || e.code === 'ArrowUp') { var n = nearNpc(); if (n && (e.code === 'KeyN' || !nearPortalOrRope())) UI.talk(n[0]); }
-        if (e.code === 'KeyZ' && G.pl.seg && !G.pl.act && !anyMoveKey()) {}
       }
       G.keys[e.code] = 1;
     });
@@ -134,29 +142,70 @@
     window.addEventListener('blur', function () { G.keys = {}; G.touch = {}; });
   }
   function anyMoveKey() { var k = G.keys; return k.ArrowLeft || k.ArrowRight; }
-  // ---------- 手機按鍵 ----------
+  // ---------- 手機按鍵：十字鍵、攻擊、跳躍、快捷欄（位置、大小、透明度可自訂） ----------
+  var SLOT_LAB = ['A', 'S', 'D', 'F', 'Q', 'W', 'R', 'T'];
+  var DEF_LAYOUT = { op: 0.8, n: 4, b: { dpad: { ax: 'l', dx: 100, dy: 125, s: 156 }, atk: { ax: 'r', dx: 72, dy: 100, s: 86 }, j: { ax: 'r', dx: 172, dy: 82, s: 64 },
+    q0: { ax: 'r', dx: 165, dy: 160, s: 56 }, q1: { ax: 'r', dx: 70, dy: 200, s: 56 }, q2: { ax: 'r', dx: 250, dy: 110, s: 54 }, q3: { ax: 'r', dx: 150, dy: 235, s: 54 },
+    q4: { ax: 'r', dx: 250, dy: 185, s: 52 }, q5: { ax: 'r', dx: 230, dy: 255, s: 52 }, q6: { ax: 'r', dx: 60, dy: 280, s: 52 }, q7: { ax: 'r', dx: 320, dy: 150, s: 52 } } };
+  function loadLayout() { var L = null; try { L = JSON.parse(lsGet('mw_layout') || 'null'); } catch (e) { } L = L || {}; var D = JSON.parse(JSON.stringify(DEF_LAYOUT)); if (L.b) Object.keys(L.b).forEach(function (k) { D.b[k] = L.b[k]; }); if (L.op != null) D.op = L.op; if (L.n != null) D.n = L.n; return D; }
+  var LAY = null, editing = false, pickId = null;
+  function placeCtl() {
+    Object.keys(LAY.b).forEach(function (k) { var el = $('c_' + k); if (!el) return; var b = LAY.b[k], vis = !/^q/.test(k) || +k.slice(1) < LAY.n;
+      el.style.display = vis ? '' : 'none'; el.style.width = el.style.height = b.s + 'px'; el.style.left = (b.ax === 'l' ? b.dx : innerWidth - b.dx) + 'px'; el.style.bottom = b.dy + 'px'; el.style.opacity = LAY.op; });
+  }
   function buildTouch() {
-    var T = $('touch');
-    T.innerHTML = '<div class="pad" id="pad"><i id="padk"></i></div><div class="btns" id="btns">' +
-      tb('atk', '攻擊', 150, 92, 74) + tb('j', '跳躍', 68, 118, 62) + tb('s1', '技能A', 156, 10, 56) + tb('s2', '技能S', 84, 34, 56) + tb('pick', '撿取', 4, 128, 56) + tb('hp', 'HP藥', 6, 58, 48) + tb('mp', 'MP藥', 26, 4, 46) + tb('sit', '坐下', 150, 172, 0) + '</div>';
-    function tb(k, t, x, y, s) { return s ? '<div class="tb" data-k="' + k + '" id="tb_' + k + '" style="left:' + x + 'px;top:' + y + 'px;width:' + s + 'px;height:' + s + 'px">' + t + '</div>' : ''; }
-    var pad = $('pad'), kn = $('padk'), pid = null;
-    function setPad(e) { var r = pad.getBoundingClientRect(), dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2, d = Math.hypot(dx, dy), m = Math.min(d, 50), a = Math.atan2(dy, dx);
-      kn.style.left = (47 + Math.cos(a) * m) + 'px'; kn.style.top = (47 + Math.sin(a) * m) + 'px';
-      var t = G.touch; t.l = d > 16 && dx < -Math.abs(dy) * 0.5; t.r = d > 16 && dx > Math.abs(dy) * 0.5; t.u = d > 16 && dy < -Math.abs(dx) * 0.7; t.d = d > 16 && dy > Math.abs(dx) * 0.7;
-      if (t.u && !G.touch._u) { var n = nearNpc(); if (n && !nearPortalOrRope()) UI.talk(n[0]); } G.touch._u = t.u; }
-    function endPad() { pid = null; kn.style.left = kn.style.top = '47px'; G.touch.l = G.touch.r = G.touch.u = G.touch.d = G.touch._u = false; }
-    pad.addEventListener('pointerdown', function (e) { pid = e.pointerId; pad.setPointerCapture(pid); setPad(e); e.preventDefault(); });
-    pad.addEventListener('pointermove', function (e) { if (e.pointerId === pid) setPad(e); });
-    pad.addEventListener('pointerup', endPad); pad.addEventListener('pointercancel', endPad);
-    Array.prototype.forEach.call(document.querySelectorAll('.tb'), function (b) {
+    LAY = loadLayout(); var T = $('touch'), h = '<div class="ctl dpad" id="c_dpad"><b class="u">▲</b><b class="l">◀</b><b class="c"></b><b class="r">▶</b><b class="d">▼</b></div>' +
+      '<div class="ctl tb" id="c_atk" data-k="atk">攻擊</div><div class="ctl tb" id="c_j" data-k="j">跳躍</div>';
+    for (var i = 0; i < 8; i++) h += '<div class="ctl tb" id="c_q' + i + '" data-k="q' + i + '"></div>';
+    T.innerHTML = h; placeCtl(); UI.slotDirty = 1;
+    var pad = $('c_dpad'), pid = null, arms = { u: pad.querySelector('.u'), d: pad.querySelector('.d'), l: pad.querySelector('.l'), r: pad.querySelector('.r') };
+    function setPad(e) { var r = pad.getBoundingClientRect(), dx = (e.clientX - r.left) / r.width - 0.5, dy = (e.clientY - r.top) / r.height - 0.5, t = G.touch;
+      t.l = dx < -0.17; t.r = dx > 0.17; t.u = dy < -0.17; t.d = dy > 0.17;
+      Object.keys(arms).forEach(function (k) { arms[k].classList.toggle('on', !!t[k]); });
+      if (t.u && !t._u) { var n = nearNpc(); if (n && !nearPortalOrRope()) UI.talk(n[0]); } t._u = t.u; }
+    function endPad() { pid = null; var t = G.touch; t.l = t.r = t.u = t.d = t._u = false; Object.keys(arms).forEach(function (k) { arms[k].classList.remove('on'); }); }
+    // 拖曳（按鍵配置模式）
+    var drag = null;
+    function startDrag(el, k, e) { pickId = k; drag = { k: k, x: e.clientX, y: e.clientY, b: JSON.parse(JSON.stringify(LAY.b[k])) }; Array.prototype.forEach.call(document.querySelectorAll('.ctl'), function (x) { x.classList.toggle('pick', x === el); }); editBar(); }
+    function moveDrag(e) { if (!drag) return; var b = LAY.b[drag.k], nx = (drag.b.ax === 'l' ? drag.b.dx : innerWidth - drag.b.dx) + e.clientX - drag.x, ny = drag.b.dy - (e.clientY - drag.y);
+      nx = Math.max(20, Math.min(innerWidth - 20, nx)); ny = Math.max(10, Math.min(innerHeight - 30, ny)); b.ax = nx < innerWidth / 2 ? 'l' : 'r'; b.dx = b.ax === 'l' ? nx : innerWidth - nx; b.dy = ny; placeCtl(); }
+    pad.addEventListener('pointerdown', function (e) { e.preventDefault(); pad.setPointerCapture(e.pointerId); if (editing) { startDrag(pad, 'dpad', e); return; } pid = e.pointerId; setPad(e); });
+    pad.addEventListener('pointermove', function (e) { if (editing) moveDrag(e); else if (e.pointerId === pid) setPad(e); });
+    pad.addEventListener('pointerup', function () { drag = null; endPad(); }); pad.addEventListener('pointercancel', function () { drag = null; endPad(); });
+    Array.prototype.forEach.call(T.querySelectorAll('.tb'), function (b) {
       var k = b.getAttribute('data-k');
-      b.addEventListener('pointerdown', function (e) { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('on'); if (k === 'hp' || k === 'mp') quickPot(k); else G.touch[k] = true; G.snd && null; });
-      function up() { b.classList.remove('on'); G.touch[k] = false; }
+      b.addEventListener('pointerdown', function (e) { e.preventDefault(); b.setPointerCapture(e.pointerId); if (editing) { startDrag(b, k, e); return; }
+        if (/^q/.test(k) && !(G.me.quick || [])[+k.slice(1)]) { UI.open('slots'); return; }
+        b.classList.add('on'); G.touch[k] = true; });
+      b.addEventListener('pointermove', function (e) { if (editing) moveDrag(e); });
+      function up() { drag = null; b.classList.remove('on'); G.touch[k] = false; }
       b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
     });
     document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   }
+  function slotHtml(i) { var sl = (G.me.quick || [])[i]; if (!sl) return '<span style="font-size:20px">＋</span><small>' + SLOT_LAB[i] + '</small>';
+    if (sl.t === 'skill') { var S = MW.SKILLS[sl.id]; return (S ? S.n : '?') + '<small>' + SLOT_LAB[i] + '</small>'; }
+    var c = 0; G.me.inv.use.forEach(function (x) { if (x.id === sl.id) c += x.q; }); return '<img src="' + ICON.url(sl.id) + '"><small>' + c + '</small>'; }
+  function refreshSlots() { for (var i = 0; i < 8; i++) { var b = $('c_q' + i); if (!b) continue; var h = slotHtml(i); if (b._h !== h) { b._h = h; b.innerHTML = h; b.classList.toggle('empty', !(G.me.quick || [])[i]); } } }
+  // 按鍵配置模式
+  UI.editLayout = function (on) { if (!touchUI) { G.sys('按鍵配置只在手機上有'); return; } editing = on; pickId = null; document.getElementById('ui').classList.toggle('editing', on); var eb = $('editbar'); if (eb) eb.remove(); if (on) { UI.close(); editBar(); } else { lsSet('mw_layout', JSON.stringify(LAY)); Array.prototype.forEach.call(document.querySelectorAll('.ctl'), function (x) { x.classList.remove('pick'); }); G.sys('按鍵配置已儲存'); } };
+  function editBar() {
+    var eb = $('editbar'); if (!eb) { eb = document.createElement('div'); eb.className = 'editbar'; eb.id = 'editbar'; $('ui').appendChild(eb); }
+    var b = pickId ? LAY.b[pickId] : null;
+    eb.innerHTML = '<b>拖曳按鍵調整位置</b>' + (b ? '<label>大小 <input type="range" min="36" max="200" value="' + b.s + '" id="ebS"></label>' : '<small>（點一下按鍵可調大小）</small>') +
+      '<label>透明度 <input type="range" min="20" max="100" value="' + Math.round(LAY.op * 100) + '" id="ebO"></label><label>快捷欄 <select id="ebN">' + [0, 1, 2, 3, 4, 5, 6, 7, 8].map(function (n) { return '<option' + (n === LAY.n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select> 格</label>' +
+      '<button class="btn g" id="ebR">還原預設</button><button class="btn" id="ebD">完成</button>';
+    if (b) $('ebS').oninput = function () { b.s = +this.value; placeCtl(); };
+    $('ebO').oninput = function () { LAY.op = this.value / 100; placeCtl(); };
+    $('ebN').onchange = function () { LAY.n = +this.value; placeCtl(); };
+    $('ebR').onclick = function () { LAY = JSON.parse(JSON.stringify(DEF_LAYOUT)); pickId = null; placeCtl(); editBar(); };
+    $('ebD').onclick = function () { UI.editLayout(false); };
+  }
+  // 全螢幕＋鎖定橫向（Android Chrome 支援；iPhone 要「加入主畫面」）
+  UI.fullscreen = function () { var d = document.documentElement, rq = d.requestFullscreen || d.webkitRequestFullscreen; var p = null; try { p = rq && rq.call(d, { navigationUI: 'hide' }); } catch (e) { }
+    function lock() { try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(function () { }); } catch (e) { } }
+    if (p && p.then) p.then(lock).catch(function () { }); else lock(); };
+  UI.checkRotate = function () { var r = $('rotate'); if (!r) return; r.style.display = touchUI && innerHeight > innerWidth ? 'flex' : 'none'; };
   // ---------- NPC ----------
   function nearNpc() { var P = G.pl, best = null; (G.map.npcs || []).forEach(function (n) { if (Math.abs(n[1] - P.x) < 70 && Math.abs(n[2] - P.y) < 50) best = n; }); return best; }
   function nearPortalOrRope() { var P = G.pl; return (G.map.portals || []).some(function (p) { return Math.abs(p.x - P.x) < 34 && Math.abs(p.y - P.y) < 40; }) || G.ropes.some(function (r) { return Math.abs(P.x - r.x) < 16 && P.y > r.y0 + 4 && P.y <= r.y1 + 6; }); }
@@ -164,17 +213,14 @@
     var R = MW.R, wx = e.clientX * R.dpr / R.scale + G.cam.x - R.vw / 2, wy = e.clientY * R.dpr / R.scale + G.cam.y - R.vh / 2;
     (G.map.npcs || []).forEach(function (n) { var art = A.npcs[MW.NPCS[n[0]].art], h = art.h * 0.5, w = art.w * 0.5; if (Math.abs(wx - n[1]) < w / 2 + 10 && wy < n[2] + 20 && wy > n[2] - h) UI.talk(n[0]); });
   }
-  // ---------- 藥水快捷 ----------
-  function quickPot(k) {
-    var me = G.me, L = me.inv.use.map(function (it, i) { return [it, i]; }).filter(function (x) { var D = MW.ITEMS[x[0].id]; return D && D[k]; }).sort(function (a, b) { return MW.ITEMS[a[0].id][k] - MW.ITEMS[b[0].id][k]; });
-    if (!L.length) { G.sys(k === 'hp' ? '沒有 HP 藥水' : '沒有 MP 藥水'); return; } UI.useItem(L[0][1]);
-  }
+  // ---------- 依道具 id 使用（快捷欄、寵物自動吃藥共用） ----------
+  UI.useItemId = function (id, silent) { var i = G.me.inv.use.findIndex(function (x) { return x.id === id; }); if (i < 0) { if (!silent) G.sys('「' + (MW.ITEMS[id] || { n: id }).n + '」用完了'); return false; } var D = MW.ITEMS[id]; if (D.scroll) return false; UI.useItem(i); return true; };
   UI.useItem = function (idx) {
     var me = G.me, it = me.inv.use[idx]; if (!it) return; var D = MW.ITEMS[it.id];
     if (D.scroll) { UI.st.scroll = idx; UI.open('scroll'); return; }
     if (G.pl.dead) return;
     if (D.hp) me.hp = Math.min(G.hpMax(), me.hp + D.hp); if (D.mp) me.mp = Math.min(G.mpMax(), me.mp + D.mp);
-    it.q--; if (it.q <= 0) me.inv.use.splice(idx, 1); G.snd('pick'); G.save(); if (UI.st.win === 'inv') UI.render();
+    it.q--; if (it.q <= 0) me.inv.use.splice(idx, 1); G.snd('pick'); UI.slotDirty = 1; if (UI.st.win === 'inv') UI.render();
   };
   // ---------- 聊天 ----------
   function openChat() { var c = $('chatin'); c.style.display = 'flex'; $('chatlog').style.bottom = '84px'; $('chatbox').focus(); }
@@ -201,7 +247,8 @@
     $('chatlog').innerHTML = (UI.chatShown || []).filter(function (c) { return open || G.t - c.ts < 25; }).map(function (c) { return '<div class="' + c.cls + '">' + esc(c.t) + '</div>'; }).join('');
     var ni = $('netinfo'); if (G.gm.show) { ni.style.display = 'block'; ni.textContent = '模式 ' + NET.mode + ' · 房間 ' + NET.roomNo + ' · 我 ' + String(NET.me).slice(0, 6) + '\n同房 ' + Object.keys(NET.peers).length + ' 人 · 同圖 ' + Object.keys(G.others).filter(function (k) { return G.others[k].m === G.mapId; }).length + ' 人 · 判定者 ' + (G.auth ? '是我' : '別人') + '\n怪物 ' + Object.keys(G.mobs).length + ' · 掉落 ' + Object.keys(G.drops).length + ' · FPS ' + fps + '\n倍率 經驗×' + G.rates.exp + ' 掉寶×' + G.rates.drop + ' 葉幣×' + G.rates.meso; } else ni.style.display = 'none';
     var n = nearNpc(), nr = $('near'); var want = n && !UI.st.win ? n[0] : ''; if (nr.getAttribute('data-n') !== want) { nr.setAttribute('data-n', want); nr.innerHTML = want ? '<button class="btn" data-a="talk" data-n="' + want + '">與 ' + esc(MW.NPCS[want].n) + ' 對話' + (touchUI ? '' : '（↑）') + '</button>' : ''; }
-    if (touchUI) { var q = me.quick || []; ['s1', 's2'].forEach(function (k, i) { var b = $('tb_' + k); if (b) { var t = q[i] ? MW.SKILLS[q[i]].n : (i ? '技能S' : '技能A'); if (b.textContent !== t) b.textContent = t; } }); }
+    if (touchUI) refreshSlots();
+    if (G.savedAt && G.savedAt !== UI._sa && Date.now() - (UI._saShow || 0) > 12000) { UI._sa = G.savedAt; UI._saShow = Date.now(); var sv = $('saved'); sv.style.opacity = 1; setTimeout(function () { sv.style.opacity = 0; }, 1500); }
   };
   function setBar(id, v, m, lab) { var b = $(id); b.firstChild.style.width = Math.max(0, Math.min(100, v / m * 100)) + '%'; b.lastChild.textContent = lab + ' ' + Math.max(0, Math.round(v)) + ' / ' + m; }
 
@@ -235,7 +282,7 @@
       if (sel) {
         var D = MW.ITEMS[sel.id]; H += '<div class="det">' + itemDet(sel) + '<br>';
         if (D.type === 'equip') H += '<button class="btn" data-a="equip">穿上</button>';
-        if (D.type === 'use') H += '<button class="btn" data-a="use">' + (D.scroll ? '使用卷軸' : '使用') + '</button>';
+        if (D.type === 'use') H += '<button class="btn" data-a="use">' + (D.scroll ? '使用卷軸' : '使用') + '</button>' + (D.scroll ? '' : '<button class="btn g" data-a="toSlot" data-t="item" data-id="' + sel.id + '">放到快捷欄' + slotsOf('item', sel.id) + '</button>');
         if (S.shop) H += '<button class="btn g" data-a="sell">賣出' + (sel.q > 1 ? ' 1 個' : '') + '</button>' + (sel.q > 1 ? '<button class="btn g" data-a="sellAll">全部賣出</button>' : '');
         if (S.storage) H += '<button class="btn g" data-a="deposit">存入倉庫</button>';
         H += '<button class="btn r" data-a="discard">丟棄</button></div>';
@@ -254,10 +301,10 @@
       H = win('能力值', H);
     } else if (w === 'skill') {
       var jobs = ['beginner']; if (me.job !== 'beginner') jobs.push(me.job);
-      H = '<div style="margin-bottom:6px"><b style="color:#ffd84a">技能點數 SP：' + me.sp + '</b>　<small>攻擊、增益技能可放到「技能A／技能S」快捷鍵</small></div>' + jobs.map(function (j) { return '<div style="margin:6px 0 2px;color:#b8c8e6">' + MW.JOBS[j].n + '</div>' + Object.keys(MW.SKILLS).filter(function (id) { return MW.SKILLS[id].job === j; }).map(function (id) { var S2 = MW.SKILLS[id], l = G.skillLv(id);
+      H = '<div style="margin-bottom:6px"><b style="color:#ffd84a">技能點數 SP：' + me.sp + '</b>　<small>學會的攻擊、增益技能可以放到任一格快捷欄</small></div>' + jobs.map(function (j) { return '<div style="margin:6px 0 2px;color:#b8c8e6">' + MW.JOBS[j].n + '</div>' + Object.keys(MW.SKILLS).filter(function (id) { return MW.SKILLS[id].job === j; }).map(function (id) { var S2 = MW.SKILLS[id], l = G.skillLv(id);
         var info = S2.t === 'attack' ? '傷害 ' + S2.dmg(Math.max(1, l)) + '%×' + S2.hits + (S2.mobs > 1 ? '，最多 ' + S2.mobs + ' 隻' : '') + '，MP ' + S2.mp(Math.max(1, l)) : S2.t === 'buff' ? '持續 ' + S2.dur(Math.max(1, l)) + ' 秒，MP ' + S2.mp(Math.max(1, l)) : '被動';
         var q = me.quick || []; return '<div class="row"><div class="f"><b>' + S2.n + '</b> Lv.' + l + '/' + S2.max + '<br><small>' + esc(S2.d) + '（' + info + '）</small></div>' + (me.sp > 0 && l < S2.max ? '<button class="btn" data-a="sp" data-id="' + id + '">＋</button>' : '') +
-          (l && S2.t !== 'passive' ? '<button class="btn g" data-a="quick" data-id="' + id + '" data-q="0">' + (q[0] === id ? '✔A' : 'A') + '</button><button class="btn g" data-a="quick" data-id="' + id + '" data-q="1">' + (q[1] === id ? '✔S' : 'S') + '</button>' : '') + '</div>'; }).join(''); }).join('');
+          (l && S2.t !== 'passive' ? '<button class="btn g" data-a="toSlot" data-t="skill" data-id="' + id + '">放到快捷欄' + slotsOf('skill', id) + '</button>' : '') + '</div>'; }).join(''); }).join('');
       H = win('技能', H);
     } else if (w === 'npc') {
       var N = MW.NPCS[S.npc], art = A.npcs[N.art];
@@ -283,17 +330,42 @@
       H = win('使用卷軸', H);
     } else if (w === 'set') {
       H = '<div class="row"><div class="f">音效</div><button class="btn g" data-a="sfx">' + (G.sfx ? '開' : '關') + '</button></div>' +
+        '<div class="row"><div class="f">全螢幕橫向</div><button class="btn g" data-a="fs">切換</button></div>' + (touchUI ? '<div class="row"><div class="f">按鍵配置（位置、大小、透明度、快捷欄格數）</div><button class="btn g" data-a="layout">調整</button></div>' : '') +
+        '<div class="row"><div class="f">存檔</div><small>自動存在這支手機的瀏覽器（每 15 秒與重要動作後）</small></div>' +
         '<div class="row"><div class="f">房間</div>' + esc(NET.status) + '（' + NET.count() + '/6）</div>' +
         '<div style="margin-top:8px">存檔碼（換手機或備份用）：</div><button class="btn g" data-a="export">產生存檔碼</button><button class="btn g" data-a="importShow">輸入存檔碼</button><div id="codebox"></div>' +
-        '<div style="margin-top:10px"><b>操作</b><br><small>← → 移動　↑ 爬繩／進傳送點／對話　↓ 趴下（＋跳躍＝下跳）<br>Alt／C／空白 跳躍　Ctrl／X 攻擊　A／S 技能　Z 撿取　Q／W 藥水<br>I 背包　E 裝備　U 能力　K 技能　Enter 聊天</small></div>' +
+        '<div style="margin-top:10px"><b>操作</b><br><small>← → 移動　↑ 爬繩／進傳送點／對話　↓ 趴下（＋跳躍＝下跳）<br>Alt／C／空白 跳躍　Ctrl／X 攻擊　A S D F Q W R T 快捷欄　Z 撿取<br>I 背包　E 裝備　U 能力　K 技能　O 快捷欄　P 寵物　F1～F7 表情　Enter 聊天</small></div>' +
         '<div style="margin-top:10px"><b>素材來源</b><br><small>' + (A.credits || []).map(function (c) { return esc(c[0]) + '：' + esc(c[1]); }).join('<br>') + '</small></div>' +
         '<div style="margin-top:12px;border-top:1px solid #fff3;padding-top:8px">開發者選項：<input class="t" id="gmpass" type="password" placeholder="密碼" style="width:110px"><button class="btn r" data-a="gmUnlock">開啟</button></div>';
       H = win('設定', H);
     } else if (w === 'who') {
       var L2 = [[me.name, me.lv, G.job().n, G.map.n + '（我）']].concat(Object.keys(G.others).map(function (k) { var o = G.others[k]; return [o.n || '玩家', o.l || 1, (MW.JOBS[o.j] || MW.JOBS.beginner).n, (MW.MAPS[o.m] || { n: '?' }).n]; }));
       H = win('房間 ' + String(NET.roomNo).padStart(4, '0') + ' 的玩家（' + NET.count() + '/6）', L2.map(function (p) { return '<div class="row"><div class="f"><b>' + esc(p[0]) + '</b> Lv.' + p[1] + '　' + p[2] + '</div><small>' + esc(p[3]) + '</small></div>'; }).join(''));
+    } else if (w === 'slots') {
+      var A2 = S.assign, q = me.quick || [];
+      H = (A2 ? '<div class="det" style="margin:0 0 8px">選一格放「' + esc(A2.t === 'skill' ? MW.SKILLS[A2.id].n : MW.ITEMS[A2.id].n) + '」<button class="btn g" data-a="assignCancel">取消</button></div>' : '<div style="margin-bottom:6px"><small>點一格可清除；下方點「放入」再選格子。電腦按鍵：A S D F Q W R T。手機畫面上顯示幾格可在「設定 → 按鍵配置」調整。</small></div>') +
+        '<div class="slots">' + q.map(function (sl, i) { return '<div class="slot' + (A2 ? ' hi' : '') + '" data-a="slotPick" data-i="' + i + '"><u>' + SLOT_LAB[i] + '</u>' + (sl ? (sl.t === 'skill' ? esc(MW.SKILLS[sl.id].n) : '<img src="' + ICON.url(sl.id) + '"><br>' + esc(MW.ITEMS[sl.id].n)) : '<span style="opacity:.5">（空）</span>') + '</div>'; }).join('') + '</div>' +
+        '<div style="margin:10px 0 4px;color:#b8c8e6">可放入的技能</div>' + (Object.keys(MW.SKILLS).filter(function (id) { var K = MW.SKILLS[id]; return K.t !== 'passive' && G.skillLv(id) && (K.job === me.job || K.job === 'beginner'); }).map(function (id) { return '<div class="row"><div class="f">' + MW.SKILLS[id].n + slotsOf('skill', id) + '</div><button class="btn g" data-a="toSlot" data-t="skill" data-id="' + id + '">放入</button></div>'; }).join('') || '<small style="opacity:.6">還沒有學會攻擊或增益技能</small>') +
+        '<div style="margin:10px 0 4px;color:#b8c8e6">可放入的道具</div>' + (uniq(me.inv.use.filter(function (x) { return !MW.ITEMS[x.id].scroll; }).map(function (x) { return x.id; })).map(function (id) { return '<div class="row"><img src="' + ICON.url(id) + '"><div class="f">' + MW.ITEMS[id].n + slotsOf('item', id) + '</div><button class="btn g" data-a="toSlot" data-t="item" data-id="' + id + '">放入</button></div>'; }).join('') || '<small style="opacity:.6">背包沒有藥水</small>');
+      H = win('快捷欄設定', H);
+    } else if (w === 'pet') {
+      var C = me.pet, pots = function (k) { return Object.keys(MW.ITEMS).filter(function (id) { return MW.ITEMS[id][k]; }); };
+      var potSel = function (k) { return '<select data-c="pet" data-f="' + k + '.id">' + pots(k).map(function (id) { var c = 0; me.inv.use.forEach(function (x) { if (x.id === id) c += x.q; }); return '<option value="' + id + '"' + (C[k].id === id ? ' selected' : '') + '>' + MW.ITEMS[id].n + '（' + c + '）</option>'; }).join('') + '</select>'; };
+      var thSel = function (k) { return '<select data-c="pet" data-f="' + k + '.th">' + [10, 20, 30, 40, 50, 60, 70, 80, 90].map(function (v) { return '<option value="' + v + '"' + (C[k].th === v ? ' selected' : '') + '>' + v + '%</option>'; }).join('') + '</select>'; };
+      var onB = function (f, on) { return '<button class="btn ' + (on ? '' : 'g') + '" data-a="petTog" data-f="' + f + '">' + (on ? '開' : '關') + '</button>'; };
+      H = '<div class="row"><div class="f">種類</div>' + esc((MW.PETS[C.type] || MW.PETS.fox).n) + '</div>' + (C.chosen ? '' : '<div class="det" style="margin:0 0 6px">這個角色建立時還沒有寵物可選，可以免費換一次：' + Object.keys(MW.PETS).map(function (k) { return '<button class="btn ' + (k === C.type ? '' : 'g') + '" data-a="petPick" data-k="' + k + '">' + MW.PETS[k].n + '</button>'; }).join('') + '</div>') +
+        '<div class="row"><div class="f">名字</div><input class="t" id="petName" maxlength="8" value="' + esc(C.name) + '" style="width:110px"><button class="btn g" data-a="petName">改名</button></div>' +
+        '<div class="row"><div class="f">自動撿取</div>' + onB('loot', C.loot) + '</div>' +
+        '<div class="row"><div class="f">撿取範圍</div><select data-c="pet" data-f="range">' + [[150, '近'], [300, '中'], [450, '遠'], [700, '很遠']].map(function (r) { return '<option value="' + r[0] + '"' + (C.range === r[0] ? ' selected' : '') + '>' + r[1] + '（' + r[0] + '）</option>'; }).join('') + '</select></div>' +
+        '<div class="row"><div class="f">自動 HP 藥水</div>' + onB('hp.on', C.hp.on) + '</div><div class="row"><div class="f">　HP 低於</div>' + thSel('hp') + potSel('hp') + '</div>' +
+        '<div class="row"><div class="f">自動 MP 藥水</div>' + onB('mp.on', C.mp.on) + '</div><div class="row"><div class="f">　MP 低於</div>' + thSel('mp') + potSel('mp') + '</div>' +
+        '<small style="opacity:.75">寵物會跑去撿範圍內你能撿的東西；藥水用完時不會自動購買。</small>';
+      H = win('寵物', H);
+    } else if (w === 'emo') {
+      H = win('表情（電腦按 F1～F7）', '<div class="slots">' + MW.AV.EXPR_KEYS.map(function (k, i) { return '<div class="slot" data-a="emo" data-k="' + k + '"><u>F' + (i + 1) + '</u><canvas class="emoc" data-k="' + k + '" width="64" height="64"></canvas><br>' + MW.AV.EXPR[k][0] + '</div>'; }).join('') + '</div>');
     } else if (w === 'gm') H = win('開發者選項', gmPanel(), 1);
     $('winhost').innerHTML = H;
+    if (w === 'emo') Array.prototype.forEach.call(document.querySelectorAll('.emoc'), function (cv) { var k = cv.getAttribute('data-k'), x = cv.getContext('2d'); (function tryDraw(n) { var im = MW.AV.get(me.look, k, 'front'); if (im) { x.drawImage(im, 0, 0, im.width, im.height * 0.75, 0, 0, 64, 64 * 0.75 * im.height / im.width); } else if (n < 20) setTimeout(function () { tryDraw(n + 1); }, 100); })(0); });
     if (w === 'npc') { var c = $('npcimg'), N2 = MW.NPCS[S.npc], im = G.img.npc && G.img.npc[N2.art]; if (c && im) c.getContext('2d').drawImage(im, 0, 0, A.npcs[N2.art].w, A.npcs[N2.art].h, 0, 0, A.npcs[N2.art].w, A.npcs[N2.art].h); }
   };
   // ---------- 轉職 ----------
@@ -305,7 +377,7 @@
   function doJob(j) {
     var me = G.me, J = MW.JOBS[j]; if (me.job !== 'beginner' || me.lv < J.req) return;
     me.job = j; me.sp += 1; me.hpMax += j === 'arcane' ? 0 : 100; me.mpMax += j === 'arcane' ? 100 : 20; me.hp = G.hpMax(); me.mp = G.mpMax();
-    var w = G.mkItem(JOB_WEAPON[j]); if (w) G.addItem(w); me.quick = [null, null];
+    var w = G.mkItem(JOB_WEAPON[j]); if (w) G.addItem(w);
     G.fxAdd('levelup', G.pl.x, G.pl.y, 1, 0); G.snd('levelup'); G.announce('轉職成功！你現在是「' + J.n + '」'); G.sys('職業武器已放進背包，記得穿上'); NET.send('ch', { n: '系統', t: me.name + ' 轉職為「' + J.n + '」！', sys: 1 }); G.save();
   }
   // ---------- 卷軸（衝裝備） ----------
@@ -333,8 +405,8 @@
     var R = G.rates, me = G.me;
     var opt = function (o, sel) { return Object.keys(o).map(function (k) { return '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + esc(o[k].n) + '</option>'; }).join(''); };
     return '<div class="gm"><small style="opacity:.75">倍率會同步給同房間所有人（含之後進房的人）；其他功能只影響自己。召喚／清怪由該地圖的判定者執行。</small>' +
-      '<h4>遊戲倍率</h4><label>經驗 ×<input id="gmExp" type="number" step="0.5" min="0.1" max="100" value="' + R.exp + '"></label><label>掉寶 ×<input id="gmDrop" type="number" step="0.5" min="0" max="100" value="' + R.drop + '"></label><label>葉幣 ×<input id="gmMeso" type="number" step="0.5" min="0" max="100" value="' + R.meso + '"></label><br>' +
-      '<button class="btn" data-a="gmRates">套用到全房間</button>' + [1, 2, 5, 10].map(function (v) { return '<button class="btn g" data-a="gmPreset" data-v="' + v + '">全部 ×' + v + '</button>'; }).join('') +
+      '<h4>遊戲倍率（最高 1000 倍）</h4><label>經驗 ×<input id="gmExp" type="number" step="1" min="0.1" max="1000" value="' + R.exp + '"></label><label>掉寶 ×<input id="gmDrop" type="number" step="1" min="0" max="1000" value="' + R.drop + '"></label><label>葉幣 ×<input id="gmMeso" type="number" step="1" min="0" max="1000" value="' + R.meso + '"></label><br>' +
+      '<button class="btn" data-a="gmRates">套用到全房間</button>' + [1, 10, 100, 1000].map(function (v) { return '<button class="btn g" data-a="gmPreset" data-v="' + v + '">全部 ×' + v + '</button>'; }).join('') +
       '<h4>角色</h4><label>等級 <input id="gmLv" type="number" min="1" max="200" value="' + me.lv + '"></label><button class="btn g" data-a="gmLv">設定</button>　<label>葉幣 <input id="gmMs" type="number" value="10000"></label><button class="btn g" data-a="gmMeso">給予</button><br>' +
       '<button class="btn g" data-a="gmAp">AP +10</button><button class="btn g" data-a="gmSp">SP +10</button><button class="btn g" data-a="gmHeal">全回復</button><label>職業 <select id="gmJob">' + opt(MW.JOBS, me.job) + '</select></label><button class="btn g" data-a="gmJob">設定職業</button>' +
       '<h4>道具</h4><select id="gmItem">' + opt(MW.ITEMS) + '</select> <label>數量 <input id="gmQ" type="number" min="1" value="1" style="width:56px"></label><button class="btn g" data-a="gmItem">給予</button>' +
@@ -346,13 +418,13 @@
   }
   function num(id, d) { var v = parseFloat(($(id) || {}).value); return isFinite(v) ? v : d; }
   var GM = {
-    gmRates: function () { G.rates = { exp: Math.max(0.1, Math.min(100, num('gmExp', 1))), drop: Math.max(0, Math.min(100, num('gmDrop', 1))), meso: Math.max(0, Math.min(100, num('gmMeso', 1))), ts: Date.now() }; NET.send('gm', G.rates); G.sys('已套用倍率：經驗 ×' + G.rates.exp + '、掉寶 ×' + G.rates.drop + '、葉幣 ×' + G.rates.meso + '（全房間）'); },
+    gmRates: function () { G.rates = { exp: Math.max(0.1, Math.min(1000, num('gmExp', 1))), drop: Math.max(0, Math.min(1000, num('gmDrop', 1))), meso: Math.max(0, Math.min(1000, num('gmMeso', 1))), ts: Date.now() }; NET.send('gm', G.rates); G.sys('已套用倍率：經驗 ×' + G.rates.exp + '、掉寶 ×' + G.rates.drop + '、葉幣 ×' + G.rates.meso + '（全房間）'); },
     gmPreset: function (b) { var v = b.getAttribute('data-v'); $('gmExp').value = $('gmDrop').value = $('gmMeso').value = v; GM.gmRates(); },
     gmLv: function () { var me = G.me, n = Math.max(1, Math.min(200, Math.round(num('gmLv', me.lv)))); if (n > me.lv) { while (me.lv < n) G.levelUp(); } else { me.lv = n; } me.exp = 0; G.sys('等級設為 ' + n); },
     gmMeso: function () { G.me.meso += Math.round(num('gmMs', 0)); G.sys('葉幣 → ' + G.me.meso); },
     gmAp: function () { G.me.ap += 10; }, gmSp: function () { G.me.sp += 10; },
     gmHeal: function () { G.me.hp = G.hpMax(); G.me.mp = G.mpMax(); },
-    gmJob: function () { G.me.job = $('gmJob').value; G.me.quick = [null, null]; G.sys('職業設為 ' + G.job().n); },
+    gmJob: function () { G.me.job = $('gmJob').value; G.sys('職業設為 ' + G.job().n); },
     gmItem: function () { var id = $('gmItem').value, q = Math.max(1, Math.round(num('gmQ', 1))), D = MW.ITEMS[id]; if (D.type === 'equip') { for (var i = 0; i < Math.min(q, 20); i++) G.addItem(G.mkItem(id)); } else { var it = G.mkItem(id); it.q = q; G.addItem(it); } G.sys('獲得「' + D.n + '」×' + q); },
     gmTog: function (b) { var k = b.getAttribute('data-k'); G.gm[k] = G.gm[k] ? 0 : 1; },
     gmMap: function () { G.enterMap($('gmMap').value); },
@@ -363,7 +435,10 @@
     gmLock: function () { lsSet('mw_gm', '0'); location.reload(); }
   };
   // ---------- 點擊處理 ----------
-  function onChange(e) { if (e.target.id === 'gmSpd') { G.gm.speed = +e.target.value; } }
+  function onChange(e) { var t = e.target; if (t.id === 'gmSpd') { G.gm.speed = +t.value; }
+    if (t.getAttribute('data-c') === 'pet') { var f = t.getAttribute('data-f').split('.'), o = f.length > 1 ? G.me.pet[f[0]] : G.me.pet, v = t.value; o[f[f.length - 1]] = /^\d+$/.test(v) ? +v : v; G.save(); } }
+  function slotsOf(t, id) { var L = []; (G.me.quick || []).forEach(function (x, i) { if (x && x.t === t && x.id === id) L.push(SLOT_LAB[i]); }); return L.length ? '<small style="color:#ffd84a">（' + L.join('、') + '）</small>' : ''; }
+  function uniq(a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); }
   function onClick(e) {
     var b = e.target.closest('[data-a]'); if (!b) return; var a = b.getAttribute('data-a'), S = UI.st, me = G.me;
     if (GM[a]) { if (lsGet('mw_gm') !== '1') return; GM[a](b); G.snd('click'); G.save(); UI.render(); return; }
@@ -386,7 +461,15 @@
       case 'stMeso': { var d = +b.getAttribute('data-d'), v = Math.max(0, Math.floor(num('stm', 0))); if (d > 0) v = Math.min(v, me.meso); else v = Math.min(v, me.store.meso); me.meso -= v * d; me.store.meso += v * d; break; }
       case 'ap': { var k = b.getAttribute('data-k'); if (me.ap > 0) { me.ap--; me[k]++; if (k === 'int') me.mpMax += 1; } break; }
       case 'sp': { var id = b.getAttribute('data-id'), Sk = MW.SKILLS[id]; if (me.sp > 0 && G.skillLv(id) < Sk.max) { me.sp--; me.skills[id] = G.skillLv(id) + 1; } break; }
-      case 'quick': { var q = +b.getAttribute('data-q'), id2 = b.getAttribute('data-id'); me.quick = me.quick || [null, null]; me.quick[q] = me.quick[q] === id2 ? null : id2; if (me.quick[1 - q] === id2 && me.quick[q]) me.quick[1 - q] = null; break; }
+      case 'toSlot': S.assign = { t: b.getAttribute('data-t'), id: b.getAttribute('data-id') }; S.win = 'slots'; break;
+      case 'assignCancel': S.assign = null; break;
+      case 'slotPick': { var si = +b.getAttribute('data-i'); if (S.assign) { me.quick[si] = S.assign; S.assign = null; } else me.quick[si] = null; UI.slotDirty = 1; G.snd('click'); break; }
+      case 'petTog': { var pf = b.getAttribute('data-f').split('.'), o = pf.length > 1 ? me.pet[pf[0]] : me.pet, kk = pf[pf.length - 1]; o[kk] = o[kk] ? 0 : 1; break; }
+      case 'petPick': { var nk = b.getAttribute('data-k'); if (MW.PETS[nk] && !me.pet.chosen) { var keep = me.pet; me.pet = G.petDefault(nk); ['loot', 'range', 'hp', 'mp'].forEach(function (f) { me.pet[f] = keep[f]; }); me.pet.chosen = 1; G.petPlace(); G.sys('寵物換成「' + MW.PETS[nk].n + '」'); } break; }
+      case 'petName': { var pn = ($('petName').value || '').trim().slice(0, 8); if (pn) me.pet.name = pn; break; }
+      case 'emo': G.setExpr(b.getAttribute('data-k')); UI.close(); return;
+      case 'fs': UI.fullscreen(); return;
+      case 'layout': UI.editLayout(true); return;
       case 'shop': S.shop = b.getAttribute('data-s'); S.win = 'shop'; break;
       case 'storage': S.storage = 1; S.win = 'storage'; break;
       case 'buy': { var bid = b.getAttribute('data-id'), bn = +b.getAttribute('data-n'), D = MW.ITEMS[bid], cost = D.price * bn; if (me.meso < cost) { G.sys('葉幣不足'); G.snd('fail'); return; } var it2 = G.mkItem(bid); if (D.type !== 'equip') it2.q = bn; if (G.addItem(it2)) { me.meso -= cost; G.sys('購買「' + D.n + '」×' + bn); G.snd('pick'); } break; }

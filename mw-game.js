@@ -21,16 +21,20 @@
     Object.keys(A.props).forEach(function (k) { L.push(loadImg(A.props[k]).then(function (im) { (I.prop = I.prop || {})[k] = im; })); });
     ['set', 'back', 'middle'].forEach(function (k) { L.push(loadImg(A.tiles[k]).then(function (im) { I[k] = im; })); });
     L.push(loadImg(A.fx.poof.img).then(function (im) { I.poof = im; }));
+    Object.keys(A.pets || {}).forEach(function (k) { Object.keys(A.pets[k].anims).forEach(function (a) { L.push(loadImg(A.pets[k].anims[a].img).then(function (im) { ((I.pet = I.pet || {})[k] = I.pet[k] || {})[a] = im; })); }); });
     return Promise.all(L).then(function () { MW.ICON && MW.ICON.build(); });
   };
   // ---------- 存檔 ----------
   var SAVE_KEY = 'mw_save_v1';
-  G.newChar = function (name, g) {
-    var me = { v: 1, name: name, g: g, job: 'beginner', lv: 1, exp: 0, hp: 50, mp: 5, hpMax: 50, mpMax: 5, str: 12, dex: 5, int: 4, luk: 4, ap: 0, sp: 0, skills: {}, quick: [null, null], meso: 0,
+  G.newChar = function (name, g, petType, look) {
+    var me = { v: 1, name: name, g: g, job: 'beginner', lv: 1, exp: 0, hp: 50, mp: 5, hpMax: 50, mpMax: 5, str: 12, dex: 5, int: 4, luk: 4, ap: 0, sp: 0, skills: {}, quick: [null, null, null, null, null, null, null, null], meso: 0,
       inv: { equip: [], use: [{ id: 'potR', q: 5 }], setup: [], etc: [], cash: [] }, eq: { weapon: G.mkItem('wSword'), top: G.mkItem('tShirt'), bottom: G.mkItem('bPants'), shoes: G.mkItem('sShoes') }, store: { items: [], meso: 0 }, map: 'town' };
-    return me;
+    me.pet = G.petDefault(petType || 'fox'); me.pet.chosen = 1; me.look = look || (MW.AV ? MW.AV.defLook(g) : null); return me;
   };
-  G.save = function () { if (!G.me) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(G.me)); } catch (e) { } };
+  G.save = function () { if (!G.me) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(G.me)); G.savedAt = Date.now(); } catch (e) { G.saveErr = 1; } };
+  // 舊存檔補齊新欄位（快捷欄 8 格、寵物）
+  G.fixSave = function (me) { var q = me.quick || []; if (q.length < 8 || typeof q[0] === 'string' || typeof q[1] === 'string') { var n = [null, null, null, null, null, null, null, null]; q.forEach(function (x, i) { if (x && i < 8) n[i] = typeof x === 'string' ? { t: 'skill', id: x } : x; }); me.quick = n; } if (!me.pet) me.pet = G.petDefault('fox'); return me; };
+  G.petDefault = function (type) { return { type: type, name: (MW.PETS[type] || MW.PETS.fox).n, loot: 1, range: 300, hp: { on: 1, th: 50, id: 'potR' }, mp: { on: 1, th: 30, id: 'potB' } }; };
   G.load = function () { try { var s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && s.name) return s; } catch (e) { } return null; };
   G.exportCode = function () { return 'MW1:' + btoa(unescape(encodeURIComponent(JSON.stringify(G.me)))); };
   G.importCode = function (c) { var s = JSON.parse(decodeURIComponent(escape(atob(String(c).trim().replace(/^MW1:/, ''))))); if (!s || !s.name) throw new Error('存檔碼錯誤'); G.me = s; G.save(); return s; };
@@ -73,19 +77,21 @@
     var P = G.pl; var sp = M.spawnAt;
     if (portal) { var po = (M.portals || []).filter(function (p) { return p.id === portal; })[0]; if (po) sp = [po.x, po.y]; }
     P.x = sp[0]; P.y = sp[1] - 2; P.vx = 0; P.vy = 0; P.seg = null; P.rope = null; P.dead = false;
-    G.cam.x = P.x; G.cam.y = P.y - 120; G.sys('進入「' + M.n + '」'); G.save(); MW.UI && MW.UI.onMap && MW.UI.onMap();
+    G.cam.x = P.x; G.cam.y = P.y - 60; G.petPlace(); G.sys('進入「' + M.n + '」'); G.save(); MW.UI && MW.UI.onMap && MW.UI.onMap();
   };
   G.segAt = function (x, y, tol) { var best = null; G.segs.forEach(function (s) { if (x >= s.x0 && x <= s.x1 && Math.abs(s.y - y) <= (tol || 1)) best = s; }); return best; };
   G.groundBelow = function (x, y) { var best = null; G.segs.forEach(function (s) { if (x >= s.x0 && x <= s.x1 && s.y >= y - 1 && (!best || s.y < best.y)) best = s; }); return best; };
   // ---------- 玩家 ----------
   G.pl = { x: 0, y: 0, vx: 0, vy: 0, face: 1, seg: null, rope: null, anim: 'stand', at: 0, act: null, actT: 0, inv: 0, dropIgnore: null, dropT: 0, prone: false, sit: false, dead: false };
-  function input() { var k = G.keys, t = G.touch; return { l: k.ArrowLeft || k.KeyA && false || t.l, r: k.ArrowRight || t.r, u: k.ArrowUp || t.u, d: k.ArrowDown || t.d, j: k.AltLeft || k.AltRight || k.KeyC || k.Space || t.j, atk: k.KeyX || k.ControlLeft || k.ControlRight || t.atk, s1: k.KeyA || t.s1, s2: k.KeyS || t.s2, pick: k.KeyZ || t.pick }; }
+  var SLOT_KEYS = G.SLOT_KEYS = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyQ', 'KeyW', 'KeyR', 'KeyT']; G.qHeld = [];
+  function input() { var k = G.keys, t = G.touch, o = { l: k.ArrowLeft || t.l, r: k.ArrowRight || t.r, u: k.ArrowUp || t.u, d: k.ArrowDown || t.d, j: k.AltLeft || k.AltRight || k.KeyC || k.Space || t.j, atk: k.KeyX || k.ControlLeft || k.ControlRight || t.atk, pick: k.KeyZ, q: [] }; for (var i = 0; i < 8; i++) o.q[i] = k[SLOT_KEYS[i]] || t['q' + i]; return o; }
   G.input = input;
   function updatePlayer(dt) {
     var P = G.pl, me = G.me, I = input(), sk = G.speedK();
     if (P.dead) { P.anim = 'dead'; return; }
     if (P.inv > 0) P.inv -= dt;
     if (P.actT > 0) { P.actT -= dt; if (P.actT <= 0) P.act = null; }
+    if (P.knock && P.seg) P.knock = 0;
     // 爬繩
     if (P.rope) {
       var R = P.rope; P.vx = 0; P.vy = 0;
@@ -105,19 +111,19 @@
     if (I.u && onG && !P.portalHeld) { var po = (G.map.portals || []).filter(function (p) { return Math.abs(p.x - P.x) < 34 && Math.abs(p.y - P.y) < 40; })[0]; if (po) { P.portalHeld = 1; G.snd('portal'); G.enterMap(po.to, po.tp); return; } }
     if (!I.u) P.portalHeld = 0;
     P.prone = onG && I.d && !I.j && !P.act;
-    var dir = (I.r ? 1 : 0) - (I.l ? 1 : 0);
+    var dir = P.knock ? 0 : (I.r ? 1 : 0) - (I.l ? 1 : 0);
     if (dir && !P.act) P.face = dir;
     if (onG) {
-      if (P.act && P.act.root) P.vx = 0; else P.vx = P.prone ? 0 : dir * WALK * sk;
+      if (P.act && P.act.root) P.vx = 0; else { var tv = P.prone ? 0 : dir * WALK * sk, ac = (tv === 0 ? 1000 : 1400) * dt; P.vx += Math.max(-ac, Math.min(ac, tv - P.vx)); }
       if (dir) P.sit = false;
-      if (I.j && !P.jHeld && !(P.act && P.act.root)) {
+      if (I.j && !P.jHeld && !(P.act && P.act.root) && !P.knock) {
         P.jHeld = 1; P.sit = false;
         if (I.d && !P.seg.solid) { P.dropIgnore = P.seg; P.dropT = 0.35; P.seg = null; P.vy = 30; }   // 下跳
         else { P.vy = -JUMP * G.jumpK(); P.seg = null; G.snd('jump'); }
       }
     } else {
-      // 空中只能微調方向
-      var target = dir * WALK * sk; P.vx += (target - P.vx) * Math.min(1, dt * 2.2);
+      // 空中只能微調方向（原著：保留起跳時的水平速度，按方向只能慢慢修正）
+      if (dir) { var lim = WALK * sk; P.vx = Math.max(-lim, Math.min(lim, P.vx + dir * 110 * dt)); }
     }
     if (!I.j) P.jHeld = 0;
     // 物理
@@ -141,9 +147,11 @@
     else if (Math.abs(P.vx) > 1) P.anim = 'walk';
     else P.anim = (G.t - (P.lastHitT || -99) < 4) ? 'alert' : 'stand';
     // 攻擊、技能、撿東西
-    if (I.atk && !P.act) G.attack(null);
-    if (I.s1 && !P.act && me.quick[0]) G.useSkill(me.quick[0]);
-    if (I.s2 && !P.act && me.quick[1]) G.useSkill(me.quick[1]);
+    if (!P.knock) {
+      if (I.atk && !P.act) G.attack(null);
+      var Q = me.quick || [];
+      for (var qi = 0; qi < 8; qi++) { var sl = Q[qi], pr = I.q[qi]; if (sl && pr) { if (sl.t === 'skill') { if (!P.act) G.useSkill(sl.id); } else if (!G.qHeld[qi] && MW.UI && MW.UI.useItemId) MW.UI.useItemId(sl.id); } G.qHeld[qi] = pr; }
+    }
     if (I.pick) G.pickup();
   }
   // ---------- 攻擊 ----------
@@ -153,10 +161,10 @@
     if (S && S.t === 'attack') { var mpc = S.mp(lv); if (me.mp < mpc) { G.sys('MP 不足'); return false; } me.mp -= mpc; }
     var anim = S ? S.anim : (J.atk || 'slash'), range = S ? S.range : J.range, hits = S ? S.hits : 1, maxMobs = S ? S.mobs : 1, pct = S ? S.dmg(lv) : 100;
     if (me.job === 'beginner' && !S) { anim = 'slash'; range = 70; }
-    P.act = { anim: anim, root: P.seg ? 1 : 0 }; P.actT = 0.55; P.at = 0; P.lastHitT = G.t; P.sit = false;
+    P.act = { anim: anim, root: P.seg ? 1 : 0 }; P.actT = S ? (S.delay || (S.magic ? 0.72 : J.delay + 0.06)) : J.delay; P.at = 0; P.lastHitT = G.t; P.sit = false; if (P.seg) P.vx = 0;
     G.snd(anim === 'cast' ? 'cast' : anim === 'shoot' || anim === 'throw' ? 'shoot' : 'swing');
     // 找目標：面前、同高度附近
-    var cand = Object.keys(G.mobs).map(function (k) { return G.mobs[k]; }).filter(function (m) {
+    var hd = 0.2; var cand = Object.keys(G.mobs).map(function (k) { return G.mobs[k]; }).filter(function (m) {
       if (m.dead) return false; var dx = (m.x - P.x) * P.face, dy = Math.abs((m.y - m.h * 0.5) - (P.y - 35));
       return dx > -20 && dx < range && dy < 70 + m.h * 0.4;
     }).sort(function (a, b) { return Math.abs(a.x - P.x) - Math.abs(b.x - P.x); }).slice(0, maxMobs);
@@ -171,8 +179,8 @@
       }
       out.push([m.id, ds]);
       // 自己先顯示傷害數字
-      ds.forEach(function (v, i) { G.dmgText(m.x, m.y - m.h - 6, Math.abs(v), v < 0 ? 'crit' : v === 0 ? 'miss' : 'me', i * 0.09); });
-      m.hitT = G.t; G.fxAdd('hit', m.x, m.y - m.h * 0.5, P.face, 0.15);
+      var hd = range > 150 ? 0.3 : 0.2; ds.forEach(function (v, i) { G.dmgText(m.x, m.y - m.h - 6, Math.abs(v), v < 0 ? 'crit' : v === 0 ? 'miss' : 'me', hd + i * 0.09); });
+      m.hitT = G.t + hd; G.fxAdd('hit', m.x, m.y - m.h * 0.5, P.face, hd);
     });
     var fxk = S ? S.fx : (anim === 'shoot' ? 'arrow' : anim === 'throw' ? 'star' : anim === 'cast' ? 'bolt' : 'slash');
     G.fxAdd(fxk, P.x, P.y, P.face, 0, cand[0] ? cand[0].x : P.x + P.face * range);
@@ -252,10 +260,10 @@
     setTimeout(function () { delete G.mobs[m.id]; }, 700);
   };
   // ---------- 撿東西 ----------
-  G.pickup = function () {
-    if (G.pickCd > G.t) return; var P = G.pl, me = NET.me || 'me';
-    var d = Object.keys(G.drops).map(function (k) { return G.drops[k]; }).filter(function (d) { return !d.pending && Math.abs(d.x - P.x) < 40 && Math.abs(d.y - P.y) < 40 && (d.owner === me || !d.owner || G.t - d.t0 > 15 || !G.others[d.owner] && d.owner !== me); })[0];
-    if (!d) return; G.pickCd = G.t + 0.12;
+  G.canPick = function (d) { var me = NET.me || 'me'; return !d.pending && (d.pop || 0) >= 0.6 && (d.owner === me || !d.owner || G.t - d.t0 > 15 || !G.others[d.owner] && d.owner !== me); };
+  G.pickup = function () { var P = G.pl, d = Object.keys(G.drops).map(function (k) { return G.drops[k]; }).filter(function (d) { return Math.abs(d.x - P.x) < 40 && Math.abs(d.y - P.y) < 40 && G.canPick(d); })[0]; if (d) G.pickDrop(d); };
+  G.pickDrop = function (d) {
+    if (G.pickCd > G.t || !G.canPick(d)) return; var me = NET.me || 'me'; G.pickCd = G.t + 0.12;
     if (G.auth) { delete G.drops[d.id]; NET.send('dr', { m: G.mapId, rm: [d.id], by: me }); G.gotDrop(d); }
     else { d.pending = G.t; NET.send('pk', { m: G.mapId, id: d.id }); setTimeout(function () { if (G.drops[d.id]) G.drops[d.id].pending = 0; }, 1500); }
   };
@@ -289,8 +297,8 @@
     var P = G.pl, me = G.me; if (G.gm.god) return;
     var d = Math.max(1, Math.round(atk * (0.85 + Math.random() * 0.3) - G.total('def') * 0.5));
     var guard = G.buff('guard'); if (guard && me.mp > 0) { var toMp = Math.min(me.mp, Math.round(d * guard / 100)); me.mp -= toMp; d -= toMp; }
-    me.hp -= d; P.inv = 1.6; P.lastHitT = G.t; G.dmgText(P.x, P.y - 80, d, 'hurt', 0); G.snd('hurt');
-    if (!P.rope) { P.vy = -260; P.vx = (P.x > fromX ? 1 : -1) * 120; P.seg = null; }
+    me.hp -= d; P.inv = 1.8; P.hurtT = G.t; P.lastHitT = G.t; G.dmgText(P.x, P.y - 80, d, 'hurt', 0); G.snd('hurt');
+    if (!P.rope) { P.vy = -230; P.vx = (P.x > fromX ? 1 : -1) * 110; P.seg = null; P.knock = 1; P.act = null; P.prone = false; }
     if (me.hp <= 0) { me.hp = 0; P.dead = true; P.act = null; G.die(); }
   };
   G.die = function () { var me = G.me, loss = G.map.safe ? 0 : Math.floor(MW.expNeed(me.lv) * 0.1); me.exp = Math.max(0, me.exp - loss); G.announce('你倒下了……' + (loss ? '（損失經驗值 ' + loss + '）' : '')); MW.UI && MW.UI.dead && MW.UI.dead(); G.save(); };
@@ -300,6 +308,36 @@
     var me = G.me, P = G.pl; G.regT = (G.regT || 0) + dt; if (G.regT < 10) return; G.regT = 0; if (P.dead) return;
     var sit = P.sit ? 2 : 1; me.hp = Math.min(G.hpMax(), me.hp + Math.round((10 + G.passive('hpRegen')) * sit)); me.mp = Math.min(G.mpMax(), me.mp + Math.round((3 + me.lv * 0.3 + G.passive('mpRegen')) * sit));
   }
+  // ---------- 寵物：跟著主人走、自動範圍撿取、自動吃藥 ----------
+  G.pet = { x: 0, y: 0, vx: 0, vy: 0, seg: null, face: 1, anim: 'stand', t: 0, tgt: null, stuck: 0 };
+  G.petPlace = function () { var Q = G.pet, P = G.pl; Q.x = P.x - P.face * 40; Q.y = P.y; Q.vx = Q.vy = 0; Q.seg = G.segAt(Q.x, Q.y, 3); if (!Q.seg) { var g = G.groundBelow(Q.x, Q.y - 2); if (g) { Q.y = g.y; Q.seg = g; } } Q.tgt = null; };
+  function petUpdate(dt) {
+    var me = G.me, C = me.pet, Q = G.pet, P = G.pl; Q.t += dt; if (!C || P.dead) return;
+    G.petLootT = (G.petLootT || 0) - dt;
+    if (C.loot && G.petLootT <= 0) { G.petLootT = 0.25; var best = null, bd = 1e9; Object.keys(G.drops).forEach(function (k) { var d = G.drops[k]; if (!G.canPick(d)) return; var dist = Math.hypot(d.x - P.x, (d.y - P.y) * 1.3); if (dist <= C.range && dist < bd) { bd = dist; best = d; } }); Q.tgt = best ? best.id : null; }
+    var tg = Q.tgt && G.drops[Q.tgt], tx = tg ? tg.x : P.x - P.face * 45, ty = tg ? tg.y : P.y;
+    if (tg && Math.abs(Q.x - tg.x) < 22 && Math.abs(Q.y - tg.y) < 30) { G.pickDrop(tg); Q.tgt = null; }
+    var dx = tx - Q.x, far = Math.hypot(dx, ty - Q.y);
+    if (far > 450 || Q.stuck > 2.5) { Q.x = tx; Q.y = ty; Q.vy = 0; Q.stuck = 0; Q.seg = G.segAt(Q.x, Q.y, 3); if (!Q.seg) { var g = G.groundBelow(Q.x, Q.y - 2); if (g) { Q.y = g.y; Q.seg = g; } } }
+    var sp = tg ? 280 : Math.min(260, 110 + Math.abs(dx) * 1.2);
+    if (Q.seg) {
+      if (Math.abs(dx) > 8) { Q.vx = Math.sign(dx) * sp; Q.face = Math.sign(dx); } else Q.vx = 0;
+      if (ty < Q.y - 25 && Math.abs(dx) < 170 && !P.rope) { Q.vy = -Math.min(720, Math.sqrt(2 * GRAV * (Q.y - ty + 30))); Q.seg = null; }
+      else if (ty > Q.y + 25 && !Q.seg.solid && Math.abs(dx) < 140) { Q.drop = Q.seg; Q.dropT = 0.3; Q.seg = null; Q.vy = 30; }
+    } else if (Math.abs(dx) > 4) { Q.vx = Math.sign(dx) * Math.min(sp, Math.abs(dx) * 4); Q.face = Math.sign(dx); }
+    var py = Q.y; Q.x += Q.vx * dt;
+    if (Q.dropT > 0) { Q.dropT -= dt; if (Q.dropT <= 0) Q.drop = null; }
+    if (Q.seg) { if (Q.x < Q.seg.x0 || Q.x > Q.seg.x1) { var n = G.segAt(Q.x, Q.seg.y, 2); if (n) Q.seg = n; else { Q.seg = null; Q.vy = 0; } } else Q.y = Q.seg.y; }
+    if (!Q.seg) { Q.vy = Math.min(MAXFALL, Q.vy + GRAV * dt); Q.y += Q.vy * dt; if (Q.vy > 0) { G.segs.forEach(function (s) { if (s === Q.drop) return; if (Q.x >= s.x0 && Q.x <= s.x1 && py <= s.y + 0.5 && Q.y >= s.y && (!Q.seg || s.y < Q.seg.y)) Q.seg = s; }); if (Q.seg) { Q.y = Q.seg.y; Q.vy = 0; } } if (Q.y > G.map.h + 200) { Q.stuck = 9; } }
+    Q.anim = !Q.seg ? 'jump' : Math.abs(Q.vx) > 5 ? 'move' : (P.sit || P.prone ? 'sit' : 'stand');
+    if (Math.abs(dx) > 30 || Math.abs(ty - Q.y) > 40) Q.stuck += dt; else Q.stuck = 0;
+    // 自動吃藥
+    G.potT = (G.potT || 0) - dt;
+    if (G.potT <= 0) { G.potT = 0.5; [['hp', G.hpMax()], ['mp', G.mpMax()]].forEach(function (x) { var c = C[x[0]]; if (c && c.on && c.id && me[x[0]] / x[1] * 100 < c.th && MW.UI && MW.UI.useItemId) MW.UI.useItemId(c.id, true); }); }
+  }
+  // ---------- 表情 ----------
+  G.setExpr = function (k) { if (!MW.AV || !MW.AV.EXPR[k]) return; G.myExpr = k; G.myExprT = G.t + 3.5; };
+  G.exprNow = function () { var P = G.pl; if (P.dead) return 'dizzy'; if (G.myExpr && G.t < G.myExprT) return G.myExpr; if (G.t - (P.hurtT || -9) < 0.9) return 'hurt'; var b = (G.t * 1000) % 4300; return b < 140 ? 'blink' : ''; };
   // ---------- 特效、傷害數字、訊息 ----------
   G.fxAdd = function (k, x, y, f, delay, tx) { G.fx.push({ k: k, x: x, y: y, f: f, t: -(delay || 0), tx: tx }); };
   G.dmgText = function (x, y, v, kind, delay) { G.dmg.push({ x: x, y: y, v: v, kind: kind, t: -(delay || 0) }); };
@@ -322,7 +360,7 @@
   function netSetup() {
     NET.on('st', function (d, from) {
       var o = G.others[from] || (G.others[from] = { id: from, x: d.x, y: d.y, at: 0, rx: d.x, ry: d.y });
-      o.m = d.m; o.tx = d.x; o.ty = d.y; o.f = d.f; o.a = d.a; o.n = d.n; o.g = d.g; o.j = d.j; o.l = d.l; o.hp = d.hp; o.hm = d.hm; o.w = d.w; o.seen = G.t; o.c = d.c;
+      o.m = d.m; o.tx = d.x; o.ty = d.y; o.f = d.f; o.a = d.a; o.n = d.n; o.g = d.g; o.j = d.j; o.l = d.l; o.hp = d.hp; o.hm = d.hm; o.w = d.w; o.seen = G.t; o.c = d.c; o.p = d.p; if (d.lk && MW.AV) { var lk = MW.AV.fix(d.lk, d.g); if (!o.lk || MW.AV.key(o.lk) !== MW.AV.key(lk)) MW.AV.preload(lk); o.lk = lk; } o.e = typeof d.e === 'string' ? d.e : '';
       if (o.x == null) { o.x = d.x; o.y = d.y; }
     });
     NET.on('leave', function (pid) { delete G.others[pid]; });
@@ -350,7 +388,7 @@
   }
   function netTick() {
     G.stT = (G.stT || 0) + 1; var P = G.pl, me = G.me;
-    if (G.t - (G.lastSt || 0) > 0.08) { G.lastSt = G.t; NET.send('st', { m: G.mapId, x: Math.round(P.x), y: Math.round(P.y), f: P.face, a: P.anim, n: me.name, g: me.g, j: me.job, l: me.lv, hp: me.hp, hm: G.hpMax(), w: me.eq.weapon ? me.eq.weapon.id : null, c: P.climbMove ? 1 : 0 }); }
+    if (G.t - (G.lastSt || 0) > 0.08) { G.lastSt = G.t; NET.send('st', { m: G.mapId, x: Math.round(P.x), y: Math.round(P.y), f: P.face, a: P.anim, n: me.name, g: me.g, j: me.job, l: me.lv, hp: me.hp, hm: G.hpMax(), w: me.eq.weapon ? me.eq.weapon.id : null, c: P.climbMove ? 1 : 0, lk: me.look, e: G.exprNow(), p: me.pet ? [me.pet.type, Math.round(G.pet.x), Math.round(G.pet.y), G.pet.face, G.pet.anim, me.pet.name] : null }); }
     // 負責人：自己是同地圖最早進房的人
     var a = nearestAuth();
     if (a && !G.auth) { G.auth = true; if (G.lastRemoteMs) { Object.keys(G.mobs).forEach(function (k) { var m = G.mobs[k]; m.x = m.tx != null ? m.tx : m.x; m.dmgBy = m.dmgBy || {}; m.stT = 1; m.st = m.st || 'stand'; if (m.x0 == null) { var s = G.segAt(m.x, m.y, 3); if (s) { m.x0 = s.x0 + 15; m.x1 = s.x1 - 15; } } }); } }
@@ -359,10 +397,10 @@
   // ---------- 主迴圈 ----------
   G.update = function (dt) {
     G.t += dt; if (!G.me || !G.map) return;
-    updatePlayer(dt); touchCheck(); regen(dt);
+    updatePlayer(dt); petUpdate(dt); touchCheck(); regen(dt);
     if (G.auth) authUpdate(dt);
     else Object.keys(G.mobs).forEach(function (k) { var m = G.mobs[k]; if (m.tx != null) m.x += (m.tx - m.x) * Math.min(1, dt * 10); });
-    Object.keys(G.others).forEach(function (k) { var o = G.others[k]; if (G.t - o.seen > 8) { delete G.others[k]; return; } o.x += (o.tx - o.x) * Math.min(1, dt * 12); o.y += (o.ty - o.y) * Math.min(1, dt * 12); });
+    Object.keys(G.others).forEach(function (k) { var o = G.others[k]; if (G.t - o.seen > 8) { delete G.others[k]; return; } o.x += (o.tx - o.x) * Math.min(1, dt * 12); o.y += (o.ty - o.y) * Math.min(1, dt * 12); if (o.p) { if (o.px == null) { o.px = o.p[1]; o.py = o.p[2]; } o.px += (o.p[1] - o.px) * Math.min(1, dt * 12); o.py += (o.p[2] - o.py) * Math.min(1, dt * 12); } });
     Object.keys(G.drops).forEach(function (k) { var d = G.drops[k]; d.pop = Math.min(1, (d.pop || 0) + dt * 2.5); });
     G.fx = G.fx.filter(function (f) { f.t += dt; return f.t < 1.6; }); G.dmg = G.dmg.filter(function (d) { d.t += dt; return d.t < 1.4; });
     G.pl.at += dt; Object.keys(G.mobs).forEach(function (k) { G.mobs[k].t += dt; });

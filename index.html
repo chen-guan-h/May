@@ -10,7 +10,7 @@
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#1c2436;color:#fff;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;touch-action:none;-webkit-text-size-adjust:100%}
 canvas#cv{position:fixed;inset:0;display:block}
-#title{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(#6fc3ff,#c9ecff 60%,#8fd67a 60.5%,#5aa84a);z-index:5}
+#title{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;overflow-y:auto;touch-action:pan-y;background:linear-gradient(#6fc3ff,#c9ecff 60%,#8fd67a 60.5%,#5aa84a);z-index:5}
 .box{width:min(92vw,400px);background:linear-gradient(#41527a,#28324a);border:2px solid #b8c8e6;border-radius:12px;padding:14px 16px;box-shadow:0 8px 30px #0008;text-align:center}
 h1{margin:0 0 2px;font-size:34px;letter-spacing:4px;color:#ffe27a;text-shadow:0 3px 0 #a0522d,0 0 12px #fff6}
 .sub{font-size:12px;opacity:.75;margin-bottom:10px}
@@ -20,7 +20,11 @@ input{width:100%;box-sizing:border-box;padding:9px;font-size:16px;border-radius:
 .gs{display:flex;gap:10px;justify-content:center;margin:10px 0}
 .gs label{flex:1;border:2px solid #56658a;border-radius:10px;padding:6px;background:#1b2338;cursor:pointer}
 .gs input{display:none}.gs label.on{border-color:#ffd84a;background:#34405e}
-.gs canvas{width:100%;height:auto;display:block}
+.gs canvas{height:84px;width:auto;max-width:100%;display:block;margin:0 auto}
+.box{max-height:100%;overflow-y:auto;margin:auto}
+.box.wide{width:min(96vw,640px);text-align:left}.box.wide h1,.box.wide .sub{text-align:center}.cw{display:flex;gap:12px;flex-wrap:wrap}.cl{flex:1 1 200px;min-width:200px;text-align:center}.cr{flex:1 1 260px;min-width:240px}#prev{background:radial-gradient(#9fd3ff,#5f9ed8);border-radius:10px;border:1px solid #8ea4c8;height:170px;width:auto}#gs label{padding:6px}
+@media (max-height:500px){h1{font-size:24px}.box{padding:8px 12px}.sub{margin-bottom:4px}#title .btn{padding:7px;margin-top:5px}.gs{margin:5px 0}.gs canvas{height:60px}}
+#pets label{padding:4px;font-size:13px}#pets canvas{height:44px}
 #load{font-size:13px;opacity:.8;margin-top:6px}
 .err{color:#ff9a9a;font-size:13px;min-height:18px}
 textarea{width:100%;box-sizing:border-box;height:70px;font-size:12px}
@@ -31,6 +35,7 @@ textarea{width:100%;box-sizing:border-box;height:70px;font-size:12px}
 <div id="title"><div class="box" id="tbox"><h1>楓葉世界</h1><div class="sub">奇幻橫向冒險 · 六人同房</div><div id="load">素材載入中…</div></div></div>
 <script src="mw-data.js"></script>
 <script src="mw-assets.js"></script>
+<script src="mw-avatar.js"></script>
 <script src="mw-net.js"></script>
 <script src="mw-game.js"></script>
 <script src="mw-render.js"></script>
@@ -40,29 +45,52 @@ textarea{width:100%;box-sizing:border-box;height:70px;font-size:12px}
   var MW = window.MW, G = MW.G, A = window.MWA, box = document.getElementById('tbox');
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   MW.R.init(document.getElementById('cv'));
+  var st0 = document.createElement('style'); st0.textContent = MW.AV.CSS; document.head.appendChild(st0);
   G.loadAll().then(menu);
   function head() { return '<h1>楓葉世界</h1><div class="sub">奇幻橫向冒險 · 六人同房</div>'; }
   function menu() {
     var s = G.load();
     box.innerHTML = head() + (s ? '<button class="btn" id="bCont">繼續：' + esc(s.name) + '（Lv.' + s.lv + ' ' + (MW.JOBS[s.job] || MW.JOBS.beginner).n + '）</button>' : '') +
       '<button class="btn ' + (s ? 'g' : '') + '" id="bNew">建立新角色</button><button class="btn g" id="bImp">輸入存檔碼</button><div id="imp"></div>';
-    if (s) document.getElementById('bCont').onclick = function () { G.me = s; start(); };
+    if (s) document.getElementById('bCont').onclick = function () { if (!s.look) { lookFirst(s); return; } G.me = s; start(); };
     document.getElementById('bNew').onclick = function () { if (s && !confirmNew()) return; create(); };
     document.getElementById('bImp').onclick = function () { document.getElementById('imp').innerHTML = '<textarea id="code" placeholder="貼上 MW1: 開頭的存檔碼"></textarea><div class="err" id="ie"></div><button class="btn" id="bDo">讀取</button>';
       document.getElementById('bDo').onclick = function () { try { G.importCode(document.getElementById('code').value); start(); } catch (e) { document.getElementById('ie').textContent = '存檔碼錯誤'; } }; };
     var _c = 0; function confirmNew() { if (_c++) return true; document.getElementById('bNew').textContent = '再按一次：舊角色會被覆蓋'; return false; }
   }
+  // 建立角色：左邊預覽＋名字、性別、寵物；右邊捏臉（髮型、髮色、膚色、眼睛、眉毛、嘴巴、身高、體型）
+  var raf = 0;
+  function looksUI(L, gRef, extra, onGo, goText) {
+    box.className = 'box wide';
+    box.innerHTML = head() + '<div class="cw"><div class="cl"><canvas id="prev" width="150" height="190"></canvas>' + extra + '</div><div class="cr" id="ed"></div></div><div class="err" id="ce"></div><button class="btn" id="bGo">' + goText + '</button>' + (gRef.back ? '<button class="btn g" id="bBack">返回</button>' : '');
+    MW.AV.editor(document.getElementById('ed'), L, gRef.g, function () { MW.AV.preload(L); });
+    MW.AV.preload(L); var cv = document.getElementById('prev'), t0 = performance.now();
+    cancelAnimationFrame(raf); (function loop(t) { if (!document.getElementById('prev')) return; MW.AV.preview(cv, L, gRef.g, (t - t0) / 1000); raf = requestAnimationFrame(loop); })(t0);
+    if (gRef.back) document.getElementById('bBack').onclick = function () { box.className = 'box'; menu(); };
+    document.getElementById('bGo').onclick = onGo;
+  }
   function create() {
-    box.innerHTML = head() + '<input id="nm" maxlength="12" placeholder="角色名字（2～12 字）"><div class="gs"><label class="on" data-g="m"><canvas id="pm"></canvas>男</label><label data-g="f"><canvas id="pf"></canvas>女</label></div><div class="err" id="ce"></div><button class="btn" id="bGo">開始冒險</button><button class="btn g" id="bBack">返回</button>';
-    var g = 'm';
-    ['m', 'f'].forEach(function (k) { var C = A.chars[k], a = C.anims.stand, im = G.img['c' + k].stand, c = document.getElementById('p' + k); c.width = C.w; c.height = C.h; c.getContext('2d').drawImage(im, 0, 0, C.w, C.h, 0, 0, C.w, C.h); });
-    Array.prototype.forEach.call(box.querySelectorAll('.gs label'), function (l) { l.onclick = function () { g = l.getAttribute('data-g'); box.querySelectorAll('.gs label').forEach(function (x) { x.classList.toggle('on', x === l); }); }; });
-    document.getElementById('bBack').onclick = menu;
-    document.getElementById('bGo').onclick = function () { var n = document.getElementById('nm').value.trim(); if (n.length < 2) { document.getElementById('ce').textContent = '名字至少 2 個字'; return; } G.me = G.newChar(n, g); G.save(); start(); };
+    var gRef = { g: 'm', back: 1 }, L = MW.AV.defLook('m'), pt = 'fox';
+    looksUI(L, gRef, '<input id="nm" maxlength="12" placeholder="角色名字（2～12 字）"><div class="gs" id="gs"><label class="on" data-g="m">男</label><label data-g="f">女</label></div><div style="font-size:12px;margin-top:2px">選一隻寵物</div><div class="gs" id="pets"></div>', function () {
+      var n = document.getElementById('nm').value.trim(); if (n.length < 2) { document.getElementById('ce').textContent = '名字至少 2 個字'; return; }
+      G.me = G.newChar(n, gRef.g, pt, L); G.save(); start(); }, '開始冒險');
+    Array.prototype.forEach.call(box.querySelectorAll('#gs label'), function (l) { l.onclick = function () { gRef.g = l.getAttribute('data-g'); box.querySelectorAll('#gs label').forEach(function (x) { x.classList.toggle('on', x === l); }); }; });
+    var PE = document.getElementById('pets');
+    PE.innerHTML = Object.keys(MW.PETS).map(function (k) { return '<label data-p="' + k + '"' + (k === pt ? ' class="on"' : '') + '><canvas id="pp_' + k + '"></canvas>' + esc(MW.PETS[k].n) + '</label>'; }).join('');
+    Object.keys(MW.PETS).forEach(function (k) { var P = A.pets[MW.PETS[k].art], im = G.img.pet && G.img.pet[MW.PETS[k].art] && G.img.pet[MW.PETS[k].art].stand, c = document.getElementById('pp_' + k); if (!P || !im) return; c.width = P.w * 2; c.height = P.h * 2; var x = c.getContext('2d'); x.imageSmoothingEnabled = !!P.smooth; x.drawImage(im, 0, 0, P.w, P.h, 0, 0, P.w * 2, P.h * 2); });
+    Array.prototype.forEach.call(PE.querySelectorAll('label'), function (l) { l.onclick = function () { pt = l.getAttribute('data-p'); PE.querySelectorAll('label').forEach(function (x) { x.classList.toggle('on', x === l); }); }; });
+  }
+  // 舊角色（沒有外觀資料）：第一次進遊戲前先捏一次臉
+  function lookFirst(s) {
+    var L = MW.AV.defLook(s.g), gRef = { g: s.g };
+    looksUI(L, gRef, '<div style="margin-top:6px;font-size:13px">' + esc(s.name) + '，角色改成原著比例的大頭造型了，先設定一次外觀吧。</div>', function () { s.look = L; G.me = s; G.save(); start(); }, '確定，進入遊戲');
   }
   function start() {
     document.getElementById('title').remove();
-    var me = G.me; me.buffs = []; if (!MW.MAPS[me.map]) me.map = 'town';
+    // 手機：按下開始時自動切全螢幕並鎖定橫向（需要使用者點擊才能觸發）
+    if (window.matchMedia && matchMedia('(pointer:coarse)').matches) MW.UI.fullscreen();
+    cancelAnimationFrame(raf);
+    var me = G.fixSave(G.me); me.look = MW.AV.fix(me.look, me.g); MW.AV.preload(me.look); me.buffs = []; if (!MW.MAPS[me.map]) me.map = 'town';
     G.start(); G.enterMap(me.map); MW.UI.init(); MW.NET.start();
     G.sys('歡迎來到楓葉世界！' + (MW.UI && window.matchMedia && matchMedia('(pointer:coarse)').matches ? '' : '按「設定」看操作說明。'));
     var last = performance.now();
