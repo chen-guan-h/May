@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2b3a55">
+<title>楓葉世界</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#1c2436;color:#fff;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;touch-action:none;-webkit-text-size-adjust:100%}
+canvas#cv{position:fixed;inset:0;display:block}
+#title{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(#6fc3ff,#c9ecff 60%,#8fd67a 60.5%,#5aa84a);z-index:5}
+.box{width:min(92vw,400px);background:linear-gradient(#41527a,#28324a);border:2px solid #b8c8e6;border-radius:12px;padding:14px 16px;box-shadow:0 8px 30px #0008;text-align:center}
+h1{margin:0 0 2px;font-size:34px;letter-spacing:4px;color:#ffe27a;text-shadow:0 3px 0 #a0522d,0 0 12px #fff6}
+.sub{font-size:12px;opacity:.75;margin-bottom:10px}
+#title .btn{display:block;width:100%;margin:8px 0 0;padding:10px;border-radius:8px;border:1px solid #7a5a00;background:linear-gradient(#ffe48a,#e0a820);color:#3a2400;font-size:16px;font-weight:700;font-family:inherit}
+#title .btn.g{background:linear-gradient(#e6ecf8,#a9b6d0);color:#223;border-color:#556}
+input{width:100%;box-sizing:border-box;padding:9px;font-size:16px;border-radius:7px;border:1px solid #8ea4c8;font-family:inherit}
+.gs{display:flex;gap:10px;justify-content:center;margin:10px 0}
+.gs label{flex:1;border:2px solid #56658a;border-radius:10px;padding:6px;background:#1b2338;cursor:pointer}
+.gs input{display:none}.gs label.on{border-color:#ffd84a;background:#34405e}
+.gs canvas{width:100%;height:auto;display:block}
+#load{font-size:13px;opacity:.8;margin-top:6px}
+.err{color:#ff9a9a;font-size:13px;min-height:18px}
+textarea{width:100%;box-sizing:border-box;height:70px;font-size:12px}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="title"><div class="box" id="tbox"><h1>楓葉世界</h1><div class="sub">奇幻橫向冒險 · 六人同房</div><div id="load">素材載入中…</div></div></div>
+<script src="mw-data.js"></script>
+<script src="mw-assets.js"></script>
+<script src="mw-net.js"></script>
+<script src="mw-game.js"></script>
+<script src="mw-render.js"></script>
+<script src="mw-ui.js"></script>
+<script>
+(function () {
+  var MW = window.MW, G = MW.G, A = window.MWA, box = document.getElementById('tbox');
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  MW.R.init(document.getElementById('cv'));
+  G.loadAll().then(menu);
+  function head() { return '<h1>楓葉世界</h1><div class="sub">奇幻橫向冒險 · 六人同房</div>'; }
+  function menu() {
+    var s = G.load();
+    box.innerHTML = head() + (s ? '<button class="btn" id="bCont">繼續：' + esc(s.name) + '（Lv.' + s.lv + ' ' + (MW.JOBS[s.job] || MW.JOBS.beginner).n + '）</button>' : '') +
+      '<button class="btn ' + (s ? 'g' : '') + '" id="bNew">建立新角色</button><button class="btn g" id="bImp">輸入存檔碼</button><div id="imp"></div>';
+    if (s) document.getElementById('bCont').onclick = function () { G.me = s; start(); };
+    document.getElementById('bNew').onclick = function () { if (s && !confirmNew()) return; create(); };
+    document.getElementById('bImp').onclick = function () { document.getElementById('imp').innerHTML = '<textarea id="code" placeholder="貼上 MW1: 開頭的存檔碼"></textarea><div class="err" id="ie"></div><button class="btn" id="bDo">讀取</button>';
+      document.getElementById('bDo').onclick = function () { try { G.importCode(document.getElementById('code').value); start(); } catch (e) { document.getElementById('ie').textContent = '存檔碼錯誤'; } }; };
+    var _c = 0; function confirmNew() { if (_c++) return true; document.getElementById('bNew').textContent = '再按一次：舊角色會被覆蓋'; return false; }
+  }
+  function create() {
+    box.innerHTML = head() + '<input id="nm" maxlength="12" placeholder="角色名字（2～12 字）"><div class="gs"><label class="on" data-g="m"><canvas id="pm"></canvas>男</label><label data-g="f"><canvas id="pf"></canvas>女</label></div><div class="err" id="ce"></div><button class="btn" id="bGo">開始冒險</button><button class="btn g" id="bBack">返回</button>';
+    var g = 'm';
+    ['m', 'f'].forEach(function (k) { var C = A.chars[k], a = C.anims.stand, im = G.img['c' + k].stand, c = document.getElementById('p' + k); c.width = C.w; c.height = C.h; c.getContext('2d').drawImage(im, 0, 0, C.w, C.h, 0, 0, C.w, C.h); });
+    Array.prototype.forEach.call(box.querySelectorAll('.gs label'), function (l) { l.onclick = function () { g = l.getAttribute('data-g'); box.querySelectorAll('.gs label').forEach(function (x) { x.classList.toggle('on', x === l); }); }; });
+    document.getElementById('bBack').onclick = menu;
+    document.getElementById('bGo').onclick = function () { var n = document.getElementById('nm').value.trim(); if (n.length < 2) { document.getElementById('ce').textContent = '名字至少 2 個字'; return; } G.me = G.newChar(n, g); G.save(); start(); };
+  }
+  function start() {
+    document.getElementById('title').remove();
+    var me = G.me; me.buffs = []; if (!MW.MAPS[me.map]) me.map = 'town';
+    G.start(); G.enterMap(me.map); MW.UI.init(); MW.NET.start();
+    G.sys('歡迎來到楓葉世界！' + (MW.UI && window.matchMedia && matchMedia('(pointer:coarse)').matches ? '' : '按「設定」看操作說明。'));
+    var last = performance.now();
+    function loop(t) { var dt = Math.min(0.05, (t - last) / 1000); last = t; try { G.update(dt); MW.R.draw(dt); MW.UI.tick(dt); } catch (e) { console.error(e); } requestAnimationFrame(loop); }
+    requestAnimationFrame(loop);
+    window.addEventListener('beforeunload', function () { G.save(); try { MW.NET.room && MW.NET.room.leave(); } catch (e) { } });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) G.save(); });
+  }
+})();
+</script>
+</body>
+</html>
